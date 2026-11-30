@@ -82,7 +82,7 @@ async def create_superuser(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Inventory Management System CLI")
+    parser = argparse.ArgumentParser(description="MukisaIMS CLI")
     commands = parser.add_subparsers(dest="command", required=True)
 
     superuser_parser = commands.add_parser(

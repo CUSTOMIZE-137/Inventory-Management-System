@@ -1,4 +1,4 @@
-# Caddyfile for Inventory Management System (AWS EC2 deployment)
+# Caddyfile for MukisaIMS (AWS EC2 deployment)
 #
 # Replace `inventory.example.com` with your domain or subdomain pointing to the
 # EC2 instance's public IP. Caddy automatically provisions HTTPS via Let's Encrypt,
@@ -47,7 +47,8 @@ inventory.example.com {
 	@pwa_files path /sw.js /registerSW.js /manifest.webmanifest
 	handle @pwa_files {
 		header Cache-Control "no-cache, no-store, must-revalidate"
-		header /manifest.webmanifest Content-Type "application/manifest+json"
+		header /manifest.webmanifest Content-Type "application/manifest+json; charset=utf-8"
+		header /sw.js Service-Worker-Allowed "/"
 		file_server
 	}
 

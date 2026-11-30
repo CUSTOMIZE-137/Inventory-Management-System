@@ -1,0 +1,33 @@
+{
+  "theme": "default",
+  "themeVariables": {
+    "fontFamily": "Segoe UI, Arial, Helvetica, sans-serif",
+    "fontSize": "22px",
+    "primaryColor": "#f1f5f9",
+    "primaryTextColor": "#0f172a",
+    "primaryBorderColor": "#1e293b",
+    "lineColor": "#334155",
+    "secondaryColor": "#e2e8f0",
+    "tertiaryColor": "#f8fafc"
+  },
+  "themeCSS": ".edgeLabel, .edgeLabel p, .edgeLabel span { font-size: 18px !important; font-weight: 500; } .classLabel .label, .classGroup text, .label-container text { font-size: 18px !important; } .nodeLabel, .cluster-label span { font-size: 20px !important; } .cluster-label span { font-weight: 700 !important; } .er.entityLabel { font-size: 18px !important; } .er.relationshipLabel { font-size: 17px !important; font-weight: 600; }",
+  "flowchart": {
+    "nodeSpacing": 22,
+    "rankSpacing": 32,
+    "padding": 10,
+    "wrappingWidth": 240,
+    "useMaxWidth": true
+  },
+  "class": {
+    "padding": 10,
+    "useMaxWidth": true
+  },
+  "er": {
+    "fontSize": 18,
+    "entityPadding": 12,
+    "minEntityWidth": 110,
+    "minEntityHeight": 50,
+    "layoutDirection": "TB",
+    "useMaxWidth": true
+  }
+}

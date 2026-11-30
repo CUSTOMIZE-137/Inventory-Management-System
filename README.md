@@ -1,6 +1,6 @@
-# Inventory Management System (PWA)
+# MukisaIMS
 
-A focused, zero-bloat, offline-first **Inventory Management System** built with **FastAPI (async)**, **SQLAlchemy 2.0 (async)**, **PostgreSQL 16**, **React 19 + TypeScript (strict)**, **Tailwind CSS + shadcn/ui**, **TanStack Query v5**, **Dexie.js (IndexedDB)**, and **Workbox (`vite-plugin-pwa`)**.
+**MukisaIMS** is a focused, zero-bloat, offline-first **Inventory Management System (PWA)** built with **FastAPI (async)**, **SQLAlchemy 2.0 (async)**, **PostgreSQL 16**, **React 19 + TypeScript (strict)**, **Tailwind CSS + shadcn/ui**, **TanStack Query v5**, **Dexie.js (IndexedDB)**, and **Workbox (`vite-plugin-pwa`)**.
 
 ## Core Role-Based Access Control (RBAC)
 
@@ -8,7 +8,7 @@ The entire application is built around three strict user roles:
 
 | Role | Scope & Permissions | Restrictions |
 |---|---|---|
-| **`ADMIN`** (System Administrator) | Create/update users, assign roles, activate/deactivate accounts, reset credentials, inspect global audit logs and system KPIs | Governance and oversight focus; does not record operational store intake/take-out |
+| **`ADMIN`** (System Administrator) | Create/update/delete users, assign roles, activate/deactivate accounts, reset credentials, inspect catalog items, low-stock alerts, global audit logs, and system KPIs (read-only on inventory/ledger) | Governance and oversight focus; cannot mutate catalog items or stock balances |
 | **`STORE_MANAGER`** (Store Manager) | Create/edit catalog items (SKU, barcode, name, category, unit, reorder level), record incoming stock (`STOCK_IN`), perform verified count corrections (`ADJUSTMENT`), view low-stock alerts and full store ledger | Cannot manage users or assign roles; cannot log `STOCK_OUT` |
 | **`REQUESTOR`** (Requestor) | Search/scan available store items with live stock levels, take out stock (`STOCK_OUT`) with live before/after remaining-stock preview, view personal take-out history | Read-only catalog access; cannot log `STOCK_IN`, edit items, or manage users |
 
@@ -26,7 +26,7 @@ The entire application is built around three strict user roles:
 |---|---|---|---|
 | `POST` | `/api/v1/auth/login` | Public (rate-limited) | Issue JWT access token + user profile |
 | `GET` | `/api/v1/auth/me` | Any authenticated | Active user profile |
-| `GET`, `POST`, `PATCH` | `/api/v1/users`, `/api/v1/users/{id}` | `ADMIN` | Provision users, update roles, toggle active, reset passwords |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/v1/users`, `/api/v1/users/{id}` | `ADMIN` | Provision users, update roles, toggle active, reset passwords, delete unused accounts |
 | `GET` | `/api/v1/audit/summary` | `ADMIN` | System-wide user, catalog, low-stock, and ledger summary |
 | `GET` | `/api/v1/items`, `/api/v1/items/{id}`, `/api/v1/items/lookup/{code}` | Any authenticated | Browse catalog, filter low stock, lookup by barcode/SKU |
 | `POST`, `PATCH` | `/api/v1/items`, `/api/v1/items/{id}` | `STORE_MANAGER` | Create/edit catalog metadata (stock always mutated via ledger) |

@@ -245,6 +245,68 @@ async def test_rbac_admin_user_lifecycle_and_global_audit_oversight(
     assert summary["total_items"] == 1
     assert summary["total_stock_units"] == 15
 
+    # Admin can view catalog items and low-stock alerts, but cannot create/edit items or mutate stock
+    admin_items = await client.get("/api/v1/items", headers=_auth(admin))
+    assert admin_items.status_code == 200
+    assert len(admin_items.json()) == 1
+
+    admin_low_stock = await client.get("/api/v1/items?low_stock_only=true", headers=_auth(admin))
+    assert admin_low_stock.status_code == 200
+
+    assert (
+        await client.post(
+            "/api/v1/items",
+            headers=_auth(admin),
+            json={"sku": "ADMIN-NOPE", "name": "Forbidden", "category": "General", "unit": "pcs"},
+        )
+    ).status_code == 403
+    assert (
+        await client.patch(
+            f"/api/v1/items/{item['id']}",
+            headers=_auth(admin),
+            json={"name": "Admin Edit Forbidden"},
+        )
+    ).status_code == 403
+    for tx_type, extra in [
+        ("STOCK_IN", {"quantity": 1}),
+        ("STOCK_OUT", {"quantity": 1}),
+        ("ADJUSTMENT", {"counted_stock": 1}),
+    ]:
+        res = await client.post(
+            "/api/v1/transactions",
+            headers=_auth(admin),
+            json={
+                "idempotency_key": str(uuid4()),
+                "item_id": item["id"],
+                "transaction_type": tx_type,
+                **extra,
+            },
+        )
+        assert res.status_code == 403
+
+    # Non-admins cannot delete users
+    assert (await client.delete(f"/api/v1/users/{eve['id']}", headers=_auth(mgr))).status_code == 403
+    assert (await client.delete(f"/api/v1/users/{eve['id']}", headers=_auth(req1))).status_code == 403
+
+    # Admin cannot delete themselves
+    self_del = await client.delete(
+        f"/api/v1/users/{seeded_users['admin']['id']}", headers=_auth(admin)
+    )
+    assert self_del.status_code == 400
+
+    # Admin cannot delete a user with immutable ledger transactions (409 Conflict)
+    used_del = await client.delete(
+        f"/api/v1/users/{seeded_users['manager']['id']}", headers=_auth(admin)
+    )
+    assert used_del.status_code == 409
+    assert "immutable ledger" in used_del.json()["detail"].lower()
+
+    # Admin CAN permanently delete a user with no ledger transactions (Eve)
+    del_res = await client.delete(f"/api/v1/users/{eve['id']}", headers=_auth(admin))
+    assert del_res.status_code == 204
+    users_after = (await client.get("/api/v1/users", headers=_auth(admin))).json()
+    assert all(u["id"] != eve["id"] for u in users_after)
+
 
 # ---------------------------------------------------------------------------
 # 2. Automatic Stock Calculation & Negative-Stock Prevention Tests

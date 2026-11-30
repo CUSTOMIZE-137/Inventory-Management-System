@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
 from app.dependencies import require_roles
-from app.models import User, UserRole
+from app.models import StockTransaction, User, UserRole
 from app.schemas import UserCreate, UserRead, UserUpdate
 from app.security import hash_password
 
@@ -89,3 +89,58 @@ async def update_user(
 
     await session.flush()
     return UserRead.model_validate(user)
+
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(
+    user_id: str,
+    session: AsyncSession = Depends(get_db),
+    admin: User = Depends(require_roles(UserRole.ADMIN)),
+) -> Response:
+    """Permanently delete a user account (ADMIN only).
+
+    Prevents self-deletion and preserves immutable ledger integrity by rejecting
+    deletion of accounts that have recorded stock transactions (deactivate instead).
+    """
+    user = await session.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    if user.id == admin.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Administrators cannot delete their own account",
+        )
+
+    tx_count = int(
+        (
+            await session.scalar(
+                select(func.count())
+                .select_from(StockTransaction)
+                .where(StockTransaction.user_id == user.id)
+            )
+        )
+        or 0
+    )
+    if tx_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Cannot delete user with {tx_count} immutable ledger transaction(s). "
+                "Deactivate the account instead to preserve the audit trail."
+            ),
+        )
+
+    try:
+        await session.delete(user)
+        await session.flush()
+    except IntegrityError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Cannot delete user referenced by immutable ledger transactions. "
+                "Deactivate the account instead to preserve the audit trail."
+            ),
+        ) from exc
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
