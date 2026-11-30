@@ -1,15 +1,18 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowDownToLine,
+  ChevronRight,
   ClipboardCheck,
   Edit3,
   History,
+  Loader2,
   Package,
   PackagePlus,
   Plus,
   RefreshCw,
+  RotateCcw,
   ScanBarcode,
   Search,
   UploadCloud,
@@ -17,15 +20,17 @@ import {
 import { authHeaders, formatNetworkError, parseErrorDetail } from "../auth";
 import type { ItemRead } from "../api/types";
 import type { QueuedTransaction } from "../db";
+import type { NavigationSignal } from "../main";
 import {
   enqueueOfflineTransaction,
   loadItemsOfflineFirst,
   loadTransactionsOfflineFirst,
 } from "../sync";
-import { formatDateTime, formatQty } from "../lib/utils";
+import { formatDateTime, formatQty, formatTransactionType } from "../lib/utils";
 import { BarcodeScannerModal } from "../components/BarcodeScannerModal";
 import { SyncQueuePanel } from "../components/SyncQueuePanel";
 import {
+  AlertBanner,
   Badge,
   Button,
   Card,
@@ -37,14 +42,19 @@ import {
   Label,
   Modal,
   Select,
+  Skeleton,
+  TabButton,
+  TabList,
 } from "../components/ui/primitives";
 
 interface StoreManagerDashboardProps {
   online: boolean;
   syncing: boolean;
   queue: QueuedTransaction[];
+  navigationSignal?: NavigationSignal;
   onTriggerSync: () => Promise<void>;
   onDiscardQueued: (key: string) => Promise<void>;
+  onRestoreQueued: (entry: QueuedTransaction) => Promise<void>;
   onClearRejected: () => Promise<void>;
 }
 
@@ -52,8 +62,10 @@ export function StoreManagerDashboard({
   online,
   syncing,
   queue,
+  navigationSignal,
   onTriggerSync,
   onDiscardQueued,
+  onRestoreQueued,
   onClearRejected,
 }: StoreManagerDashboardProps) {
   const queryClient = useQueryClient();
@@ -64,7 +76,9 @@ export function StoreManagerDashboard({
   const [scannerOpen, setScannerOpen] = useState(false);
 
   const [notice, setNotice] = useState<string | null>(null);
+  const [lastCreatedItem, setLastCreatedItem] = useState<ItemRead | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unmatchedBarcode, setUnmatchedBarcode] = useState<string | null>(null);
 
   // Create / Edit item modal
   const [itemModalOpen, setItemModalOpen] = useState(false);
@@ -76,18 +90,27 @@ export function StoreManagerDashboard({
   const [unit, setUnit] = useState("pcs");
   const [reorderLevel, setReorderLevel] = useState("5");
   const [savingItem, setSavingItem] = useState(false);
+  const [itemModalError, setItemModalError] = useState<string | null>(null);
 
   // Stock-In modal
   const [stockInItem, setStockInItem] = useState<ItemRead | null>(null);
   const [stockInQty, setStockInQty] = useState("10");
   const [stockSource, setStockSource] = useState<"purchased" | "donated">("purchased");
   const [stockInNotes, setStockInNotes] = useState("");
+  const [stockInError, setStockInError] = useState<string | null>(null);
   const [submittingTx, setSubmittingTx] = useState(false);
 
   // Adjustment (Verified Count) modal
   const [adjustItem, setAdjustItem] = useState<ItemRead | null>(null);
   const [countedStock, setCountedStock] = useState("");
   const [adjustNotes, setAdjustNotes] = useState("");
+  const [adjustError, setAdjustError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!navigationSignal || navigationSignal.nonce === 0) return;
+    if (navigationSignal.target === "queue") setActiveTab("queue");
+    if (navigationSignal.target === "home") setActiveTab("catalog");
+  }, [navigationSignal]);
 
   const itemsQuery = useQuery({
     queryKey: ["items"],
@@ -112,6 +135,14 @@ export function StoreManagerDashboard({
     () => items.reduce((sum, i) => sum + Number(i.current_stock), 0),
     [items]
   );
+  const rejectedCount = useMemo(() => queue.filter((q) => Boolean(q.error)).length, [queue]);
+
+  const hasActiveFilters = search.trim().length > 0 || categoryFilter !== "ALL" || lowStockOnly;
+  const clearFilters = () => {
+    setSearch("");
+    setCategoryFilter("ALL");
+    setLowStockOnly(false);
+  };
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -135,14 +166,15 @@ export function StoreManagerDashboard({
     ]);
   };
 
-  const openCreateModal = () => {
+  const openCreateModal = (prefillBarcode = "") => {
     setEditingItem(null);
     setSku("");
-    setBarcode("");
+    setBarcode(prefillBarcode);
     setName("");
     setCategory("General");
     setUnit("pcs");
     setReorderLevel("5");
+    setItemModalError(null);
     setItemModalOpen(true);
   };
 
@@ -154,15 +186,30 @@ export function StoreManagerDashboard({
     setCategory(item.category);
     setUnit(item.unit);
     setReorderLevel(String(item.reorder_level));
+    setItemModalError(null);
     setItemModalOpen(true);
   };
 
-  // Catalog metadata mutations require an active server connection to validate SKU/barcode
-  // uniqueness; stock quantity changes always flow through the offline-capable ledger below.
+  const openStockInModal = (item: ItemRead) => {
+    setStockInItem(item);
+    setStockInQty("10");
+    setStockSource("purchased");
+    setStockInNotes("");
+    setStockInError(null);
+  };
+
+  const openAdjustModal = (item: ItemRead) => {
+    setAdjustItem(item);
+    setCountedStock(String(item.current_stock));
+    setAdjustNotes("");
+    setAdjustError(null);
+  };
+
   const handleSaveItem = async (event: FormEvent) => {
     event.preventDefault();
-    setError(null);
+    setItemModalError(null);
     setNotice(null);
+    setLastCreatedItem(null);
     setSavingItem(true);
     try {
       const payload = {
@@ -180,31 +227,37 @@ export function StoreManagerDashboard({
         body: JSON.stringify(payload),
       });
       if (!response.ok) throw new Error(await parseErrorDetail(response));
+      const saved = (await response.json()) as ItemRead;
       setItemModalOpen(false);
-      setNotice(
-        editingItem
-          ? `Updated catalog metadata for ${payload.name}.`
-          : `Created catalog item ${payload.name} (${payload.sku}).`
-      );
+      setUnmatchedBarcode(null);
+      setError(null);
+      if (!editingItem) {
+        setLastCreatedItem(saved);
+        setNotice(`Created catalog item ${payload.name} (${payload.sku}).`);
+      } else {
+        setNotice(`Updated catalog details for ${payload.name}.`);
+      }
       await refreshData();
     } catch (err) {
-      setError(formatNetworkError(err, "Unable to save catalog item (requires online connection)."));
+      setItemModalError(
+        formatNetworkError(err, "Unable to save catalog item (requires online connection).")
+      );
     } finally {
       setSavingItem(false);
     }
   };
 
-  // Record STOCK_IN through the idempotent IndexedDB queue so intake works offline or online.
   const handleStockInSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!stockInItem) return;
     const qty = Number(stockInQty);
     if (!Number.isFinite(qty) || qty <= 0) {
-      setError("Quantity to add must be greater than zero.");
+      setStockInError("Quantity to add must be greater than zero.");
       return;
     }
-    setError(null);
+    setStockInError(null);
     setNotice(null);
+    setLastCreatedItem(null);
     setSubmittingTx(true);
     try {
       const queued = await enqueueOfflineTransaction({
@@ -229,26 +282,28 @@ export function StoreManagerDashboard({
           `Saved offline: +${formatQty(qty)} ${queued.item_unit} for ${queued.item_name} (will auto-sync when online).`
         );
       }
+    } catch (err) {
+      setStockInError(err instanceof Error ? err.message : "Unable to record incoming stock.");
     } finally {
       setSubmittingTx(false);
     }
   };
 
-  // Record a verified physical shelf count as an ADJUSTMENT event (server computes the delta).
   const handleAdjustmentSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!adjustItem) return;
     const target = Number(countedStock);
     if (!Number.isFinite(target) || target < 0) {
-      setError("Verified count must be zero or greater.");
+      setAdjustError("Verified count must be zero or greater.");
       return;
     }
     if (target === Number(adjustItem.current_stock)) {
-      setError("Verified count matches current stock; no adjustment needed.");
+      setAdjustError("Verified count matches current stock; no adjustment needed.");
       return;
     }
-    setError(null);
+    setAdjustError(null);
     setNotice(null);
+    setLastCreatedItem(null);
     setSubmittingTx(true);
     try {
       const queued = await enqueueOfflineTransaction({
@@ -268,9 +323,11 @@ export function StoreManagerDashboard({
         );
       } else {
         setNotice(
-          `Saved adjustment offline for ${queued.item_name} (new balance: ${formatQty(queued.remaining_stock_preview)} ${queued.item_unit}).`
+          `Saved count adjustment offline for ${queued.item_name} (new balance: ${formatQty(queued.remaining_stock_preview)} ${queued.item_unit}).`
         );
       }
+    } catch (err) {
+      setAdjustError(err instanceof Error ? err.message : "Unable to save count adjustment.");
     } finally {
       setSubmittingTx(false);
     }
@@ -278,18 +335,20 @@ export function StoreManagerDashboard({
 
   const handleBarcodeDetected = (code: string) => {
     const matched = items.find(
-      (i) => i.barcode?.toLowerCase() === code.toLowerCase() || i.sku.toLowerCase() === code.toLowerCase()
+      (i) =>
+        i.barcode?.toLowerCase() === code.toLowerCase() ||
+        i.sku.toLowerCase() === code.toLowerCase()
     );
     if (matched) {
+      setError(null);
+      setUnmatchedBarcode(null);
       setSearch(matched.sku);
-      setStockInItem(matched);
-      setStockInQty("10");
-      setStockSource("purchased");
-      setStockInNotes("");
-      setNotice(`Scanned ${matched.name} (${matched.sku}) — ready to log STOCK_IN.`);
+      openStockInModal(matched);
+      setNotice(`Scanned ${matched.name} (${matched.sku}) — ready to add stock.`);
     } else {
       setSearch(code);
-      setError(`No catalog item matches barcode "${code}". You can register it via New Item.`);
+      setUnmatchedBarcode(code);
+      setError(`No catalog item matches barcode "${code}".`);
     }
   };
 
@@ -318,126 +377,223 @@ export function StoreManagerDashboard({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={() => setScannerOpen(true)}>
-            <ScanBarcode className="h-4 w-4" />
+            <ScanBarcode className="h-4 w-4" aria-hidden="true" />
             Scan Barcode
           </Button>
-          <Button type="button" variant="outline" onClick={() => void refreshData()}>
-            <RefreshCw className={`h-4 w-4 ${itemsQuery.isFetching ? "animate-spin" : ""}`} />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={itemsQuery.isFetching}
+            onClick={() => void refreshData()}
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${itemsQuery.isFetching ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
             Refresh
           </Button>
-          <Button type="button" disabled={!online} onClick={openCreateModal}>
-            <PackagePlus className="h-4 w-4" />
+          <Button
+            type="button"
+            disabled={!online}
+            title={!online ? "Creating new items requires an online connection" : undefined}
+            onClick={() => openCreateModal()}
+          >
+            <PackagePlus className="h-4 w-4" aria-hidden="true" />
             New Item
           </Button>
         </div>
       </div>
 
       {notice && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+        <AlertBanner
+          variant="success"
+          onDismiss={() => {
+            setNotice(null);
+            setLastCreatedItem(null);
+          }}
+          action={
+            lastCreatedItem ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  openStockInModal(lastCreatedItem);
+                  setLastCreatedItem(null);
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add Initial Stock
+              </Button>
+            ) : undefined
+          }
+        >
           {notice}
-        </div>
-      )}
-      {error && (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-          {error}
-        </div>
+        </AlertBanner>
       )}
 
-      {/* KPI Cards */}
+      {error && (
+        <AlertBanner
+          variant="error"
+          onDismiss={() => {
+            setError(null);
+            setUnmatchedBarcode(null);
+          }}
+          action={
+            unmatchedBarcode && online ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => openCreateModal(unmatchedBarcode)}
+              >
+                <PackagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                Register Item
+              </Button>
+            ) : undefined
+          }
+        >
+          {error}
+        </AlertBanner>
+      )}
+
+      {itemsQuery.isError && (
+        <AlertBanner
+          variant="error"
+          action={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void itemsQuery.refetch()}
+            >
+              Retry
+            </Button>
+          }
+        >
+          Unable to load catalog:{" "}
+          {itemsQuery.error instanceof Error ? itemsQuery.error.message : "Network error."}
+        </AlertBanner>
+      )}
+
+      {/* KPI Cards — Static readouts clearly distinguished from semantic interactive button cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card>
           <CardContent className="pt-5">
             <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
               <span>Catalog Items</span>
-              <Package className="h-4 w-4 text-amber-400" />
+              <Package className="h-4 w-4 text-amber-400" aria-hidden="true" />
             </div>
             <p className="mt-2 text-2xl font-bold text-zinc-50">{items.length}</p>
             <p className="mt-1 text-xs text-zinc-400">{categories.length} categories</p>
           </CardContent>
         </Card>
 
-        <Card
-          className={`cursor-pointer transition-colors ${lowStockOnly ? "border-amber-400" : "hover:border-zinc-700"}`}
+        <button
+          type="button"
+          aria-pressed={lowStockOnly}
           onClick={() => {
             setActiveTab("catalog");
             setLowStockOnly((prev) => !prev);
           }}
+          className={`group rounded-xl border bg-zinc-900/90 p-5 text-left shadow-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer ${
+            lowStockOnly
+              ? "border-amber-400 bg-amber-400/10"
+              : "border-zinc-700/80 hover:border-amber-400/60 hover:bg-zinc-800/70"
+          }`}
         >
-          <CardContent className="pt-5">
-            <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
-              <span>Low-Stock Alerts</span>
-              <AlertTriangle className="h-4 w-4 text-amber-400" />
-            </div>
-            <p className="mt-2 text-2xl font-bold text-amber-300">{lowStockItems.length}</p>
-            <p className="mt-1 text-xs text-zinc-400">
-              {lowStockOnly ? "Showing low-stock only" : "Click to filter alerts"}
-            </p>
-          </CardContent>
-        </Card>
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-300">
+            <span>Low-Stock Alerts</span>
+            <AlertTriangle className="h-4 w-4 text-amber-400" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-amber-300">{lowStockItems.length}</p>
+          <p className="mt-1 flex items-center justify-between text-xs text-amber-200/80">
+            <span>{lowStockOnly ? "Filtering low stock" : "Filter alerts"}</span>
+            <ChevronRight
+              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </p>
+        </button>
 
         <Card>
           <CardContent className="pt-5">
             <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
               <span>Total Units in Store</span>
-              <ArrowDownToLine className="h-4 w-4 text-emerald-400" />
+              <ArrowDownToLine className="h-4 w-4 text-emerald-400" aria-hidden="true" />
             </div>
             <p className="mt-2 text-2xl font-bold text-zinc-50">{formatQty(totalUnits)}</p>
             <p className="mt-1 text-xs text-zinc-400">Live calculated balance</p>
           </CardContent>
         </Card>
 
-        <Card
-          className="cursor-pointer transition-colors hover:border-zinc-700"
+        <button
+          type="button"
           onClick={() => setActiveTab("queue")}
+          className={`group rounded-xl border bg-zinc-900/90 p-5 text-left shadow-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer ${
+            rejectedCount > 0
+              ? "border-red-500/50 bg-red-500/10 hover:border-red-400"
+              : activeTab === "queue"
+                ? "border-sky-400/70 bg-sky-500/10"
+                : "border-zinc-700/80 hover:border-sky-400/60 hover:bg-zinc-800/70"
+          }`}
         >
-          <CardContent className="pt-5">
-            <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
-              <span>Offline Queue</span>
-              <UploadCloud className="h-4 w-4 text-sky-400" />
-            </div>
-            <p className="mt-2 text-2xl font-bold text-zinc-50">{queue.length}</p>
-            <p className="mt-1 text-xs text-zinc-400">
-              {queue.length === 0 ? "All synced" : "Pending upload"}
-            </p>
-          </CardContent>
-        </Card>
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-300">
+            <span>Offline Queue</span>
+            <UploadCloud
+              className={`h-4 w-4 ${rejectedCount > 0 ? "text-red-400" : "text-sky-400"}`}
+              aria-hidden="true"
+            />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-zinc-50">{queue.length}</p>
+          <p className="mt-1 flex items-center justify-between text-xs text-zinc-300">
+            <span>
+              {rejectedCount > 0
+                ? `${rejectedCount} failed — review`
+                : queue.length === 0
+                  ? "All synced"
+                  : "Open sync queue"}
+            </span>
+            <ChevronRight
+              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </p>
+        </button>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3">
-        <Button
-          type="button"
-          size="sm"
-          variant={activeTab === "catalog" ? "default" : "ghost"}
-          onClick={() => setActiveTab("catalog")}
-        >
-          <Package className="h-4 w-4" />
-          Inventory Catalog ({items.length})
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={activeTab === "ledger" ? "default" : "ghost"}
-          onClick={() => setActiveTab("ledger")}
-        >
-          <History className="h-4 w-4" />
-          Store Movement Ledger ({ledgerQuery.data?.length ?? 0})
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={activeTab === "queue" ? "default" : "ghost"}
-          onClick={() => setActiveTab("queue")}
-        >
-          <UploadCloud className="h-4 w-4" />
-          Sync Queue
+      {/* Semantic ARIA Tab Navigation */}
+      <TabList label="Store Manager workspace sections">
+        <TabButton selected={activeTab === "catalog"} onClick={() => setActiveTab("catalog")}>
+          <Package className="h-4 w-4" aria-hidden="true" />
+          <span>Inventory Catalog</span>
+          <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
+            {items.length}
+          </span>
+        </TabButton>
+        <TabButton selected={activeTab === "ledger"} onClick={() => setActiveTab("ledger")}>
+          <History className="h-4 w-4" aria-hidden="true" />
+          <span>Movement Ledger</span>
+          <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
+            {ledgerQuery.data?.length ?? 0}
+          </span>
+        </TabButton>
+        <TabButton selected={activeTab === "queue"} onClick={() => setActiveTab("queue")}>
+          <UploadCloud className="h-4 w-4" aria-hidden="true" />
+          <span>Sync Queue</span>
           {queue.length > 0 && (
-            <span className="ml-1 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-zinc-950">
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                rejectedCount > 0
+                  ? "bg-red-500/20 text-red-300"
+                  : "bg-amber-400/20 text-amber-300"
+              }`}
+            >
               {queue.length}
             </span>
           )}
-        </Button>
-      </div>
+        </TabButton>
+      </TabList>
 
       {activeTab === "catalog" && (
         <Card>
@@ -446,15 +602,19 @@ export function StoreManagerDashboard({
               <CardTitle>Store Catalog &amp; Live Stock</CardTitle>
               <CardDescription>
                 {itemsQuery.data?.fromCache
-                  ? "Showing locally cached catalog from IndexedDB."
+                  ? "Showing locally cached catalog saved on this device."
                   : "Live balances calculated automatically from the immutable ledger."}
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
+              <div className="relative flex-1 sm:flex-initial">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+                  aria-hidden="true"
+                />
                 <Input
-                  className="h-9 w-56 pl-9 text-xs"
+                  aria-label="Search catalog items"
+                  className="w-full pl-9 text-xs sm:w-56"
                   placeholder="Search SKU, name, barcode..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -462,7 +622,7 @@ export function StoreManagerDashboard({
               </div>
               <Select
                 aria-label="Filter category"
-                className="h-9 w-40 text-xs"
+                className="w-full text-xs sm:w-40"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
               >
@@ -476,106 +636,200 @@ export function StoreManagerDashboard({
               <Button
                 type="button"
                 size="sm"
-                variant={lowStockOnly ? "default" : "outline"}
+                variant={lowStockOnly ? "secondary" : "outline"}
+                aria-pressed={lowStockOnly}
+                className={lowStockOnly ? "border-amber-400/70 text-amber-300" : ""}
                 onClick={() => setLowStockOnly((prev) => !prev)}
               >
-                <AlertTriangle className="h-3.5 w-3.5" />
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 Low Stock
               </Button>
             </div>
           </CardHeader>
 
           <CardContent>
-            {filteredItems.length === 0 ? (
-              <p className="py-10 text-center text-sm text-zinc-400">
-                No items match your current filters.
-              </p>
+            {itemsQuery.isLoading ? (
+              <div className="space-y-3" aria-label="Loading catalog">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <Skeleton key={idx} className="h-14 w-full" />
+                ))}
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-10 text-center">
+                <p className="text-sm text-zinc-300">
+                  {hasActiveFilters
+                    ? "No items match your current filters."
+                    : "Your store catalog is empty."}
+                </p>
+                {hasActiveFilters ? (
+                  <Button type="button" size="sm" variant="outline" onClick={clearFilters}>
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Clear filters
+                  </Button>
+                ) : (
+                  online && (
+                    <Button type="button" size="sm" onClick={() => openCreateModal()}>
+                      <PackagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      Register First Item
+                    </Button>
+                  )
+                )}
+              </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-zinc-800 text-xs uppercase text-zinc-400">
-                    <tr>
-                      <th className="py-3 pr-4">Item / SKU</th>
-                      <th className="py-3 pr-4">Category</th>
-                      <th className="py-3 pr-4">Live Stock</th>
-                      <th className="py-3 pr-4">Reorder Level</th>
-                      <th className="py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-800/80">
-                    {filteredItems.map((item) => (
-                      <tr key={item.id} className="hover:bg-zinc-800/30">
-                        <td className="py-3 pr-4">
-                          <div className="font-medium text-zinc-100">{item.name}</div>
-                          <div className="font-mono text-xs text-zinc-400">
+              <>
+                {/* Mobile Card List (Pareto + Fitts — zero horizontal scrolling on phones) */}
+                <div className="space-y-3 md:hidden">
+                  {filteredItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-zinc-100">{item.name}</p>
+                          <p className="font-mono text-xs text-zinc-400">
                             {item.sku}
                             {item.barcode ? ` · BC: ${item.barcode}` : ""}
-                          </div>
-                        </td>
-                        <td className="py-3 pr-4 text-xs text-zinc-300">{item.category}</td>
-                        <td className="py-3 pr-4">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-base font-bold text-zinc-50">
-                              {formatQty(item.current_stock)}
-                            </span>
-                            <span className="text-xs text-zinc-400">{item.unit}</span>
-                            {item.current_stock <= 0 ? (
-                              <Badge variant="danger">Out</Badge>
-                            ) : item.is_low_stock ? (
-                              <Badge variant="warning">Low</Badge>
-                            ) : (
-                              <Badge variant="success">Healthy</Badge>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 pr-4 text-xs text-zinc-400">
-                          {item.reorder_level} {item.unit}
-                        </td>
-                        <td className="py-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="success"
-                              onClick={() => {
-                                setStockInItem(item);
-                                setStockInQty("10");
-                                setStockInNotes("");
-                              }}
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                              Add Stock
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setAdjustItem(item);
-                                setCountedStock(String(item.current_stock));
-                                setAdjustNotes("");
-                              }}
-                            >
-                              <ClipboardCheck className="h-3.5 w-3.5" />
-                              Count
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={!online}
-                              title="Edit item metadata"
-                              onClick={() => openEditModal(item)}
-                            >
-                              <Edit3 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </td>
+                          </p>
+                          <p className="mt-0.5 text-xs text-zinc-400">{item.category}</p>
+                        </div>
+                        {Number(item.current_stock) <= 0 ? (
+                          <Badge variant="danger">Out</Badge>
+                        ) : item.is_low_stock ? (
+                          <Badge variant="warning">Low</Badge>
+                        ) : (
+                          <Badge variant="success">Healthy</Badge>
+                        )}
+                      </div>
+
+                      <div className="flex items-baseline justify-between text-xs text-zinc-400">
+                        <div>
+                          <span className="font-mono text-lg font-bold text-zinc-50">
+                            {formatQty(item.current_stock)}
+                          </span>{" "}
+                          <span>{item.unit} on hand</span>
+                        </div>
+                        <span>
+                          Reorder at {item.reorder_level} {item.unit}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="success-outline"
+                          className="flex-1"
+                          onClick={() => openStockInModal(item)}
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          Add Stock
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="flex-1"
+                          onClick={() => openAdjustModal(item)}
+                        >
+                          <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          Count
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          disabled={!online}
+                          aria-label={`Edit ${item.name}`}
+                          onClick={() => openEditModal(item)}
+                        >
+                          <Edit3 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-zinc-800 text-xs uppercase text-zinc-400">
+                      <tr>
+                        <th className="py-3 pr-4">Item / SKU</th>
+                        <th className="py-3 pr-4">Category</th>
+                        <th className="py-3 pr-4">Live Stock</th>
+                        <th className="py-3 pr-4">Reorder Level</th>
+                        <th className="py-3 text-right">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-800/80">
+                      {filteredItems.map((item) => (
+                        <tr key={item.id} className="hover:bg-zinc-800/30">
+                          <td className="py-3 pr-4">
+                            <div className="font-medium text-zinc-100">{item.name}</div>
+                            <div className="font-mono text-xs text-zinc-400">
+                              {item.sku}
+                              {item.barcode ? ` · BC: ${item.barcode}` : ""}
+                            </div>
+                          </td>
+                          <td className="py-3 pr-4 text-xs text-zinc-300">{item.category}</td>
+                          <td className="py-3 pr-4">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-base font-bold text-zinc-50">
+                                {formatQty(item.current_stock)}
+                              </span>
+                              <span className="text-xs text-zinc-400">{item.unit}</span>
+                              {Number(item.current_stock) <= 0 ? (
+                                <Badge variant="danger">Out</Badge>
+                              ) : item.is_low_stock ? (
+                                <Badge variant="warning">Low</Badge>
+                              ) : (
+                                <Badge variant="success">Healthy</Badge>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 pr-4 text-xs text-zinc-400">
+                            {item.reorder_level} {item.unit}
+                          </td>
+                          <td className="py-3 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="success-outline"
+                                onClick={() => openStockInModal(item)}
+                              >
+                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                Add Stock
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openAdjustModal(item)}
+                              >
+                                <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                Count
+                              </Button>
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                disabled={!online}
+                                aria-label={`Edit ${item.name}`}
+                                title="Edit item details"
+                                onClick={() => openEditModal(item)}
+                              >
+                                <Edit3 className="h-4 w-4" aria-hidden="true" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>
@@ -590,7 +844,29 @@ export function StoreManagerDashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {(ledgerQuery.data ?? []).length === 0 ? (
+            {ledgerQuery.isError ? (
+              <AlertBanner
+                variant="error"
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void ledgerQuery.refetch()}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                Unable to load store movement ledger.
+              </AlertBanner>
+            ) : ledgerQuery.isLoading ? (
+              <div className="space-y-3" aria-label="Loading ledger">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <Skeleton key={idx} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : (ledgerQuery.data ?? []).length === 0 ? (
               <p className="py-10 text-center text-sm text-zinc-400">
                 No stock transactions recorded yet.
               </p>
@@ -623,7 +899,7 @@ export function StoreManagerDashboard({
                                   : "info"
                             }
                           >
-                            {tx.transaction_type}
+                            {formatTransactionType(tx.transaction_type)}
                           </Badge>
                         </td>
                         <td className="py-3 pr-4">
@@ -656,104 +932,167 @@ export function StoreManagerDashboard({
           syncing={syncing}
           onSyncNow={() => void onTriggerSync()}
           onDiscard={(key) => void onDiscardQueued(key)}
+          onRestore={(entry) => void onRestoreQueued(entry)}
           onClearRejected={() => void onClearRejected()}
         />
       )}
 
-      {/* Create / Edit Item Modal */}
+      {/* Create / Edit Item Modal (Miller's Law fieldsets + inline errors + category suggestions) */}
       <Modal
         open={itemModalOpen}
-        onClose={() => setItemModalOpen(false)}
+        onClose={() => {
+          setItemModalOpen(false);
+          setItemModalError(null);
+        }}
         title={editingItem ? `Edit Item — ${editingItem.sku}` : "Register Catalog Item"}
-        description="Stock quantities are always updated via STOCK_IN / ADJUSTMENT ledger entries."
+        description="Stock quantities are updated separately via Add Stock or Count Adjustment."
       >
-        <form onSubmit={(e) => void handleSaveItem(e)} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <form onSubmit={(e) => void handleSaveItem(e)} className="space-y-5">
+          {itemModalError && (
+            <AlertBanner variant="error" onDismiss={() => setItemModalError(null)}>
+              {itemModalError}
+            </AlertBanner>
+          )}
+
+          <fieldset className="space-y-3">
+            <legend className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Item Identity
+            </legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="item-sku">SKU</Label>
+                <Input
+                  id="item-sku"
+                  required
+                  placeholder="MED-GLV-L"
+                  value={sku}
+                  onChange={(e) => {
+                    setSku(e.target.value);
+                    if (itemModalError) setItemModalError(null);
+                  }}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="item-barcode">Barcode (optional)</Label>
+                <Input
+                  id="item-barcode"
+                  placeholder="6001000000099"
+                  value={barcode}
+                  onChange={(e) => {
+                    setBarcode(e.target.value);
+                    if (itemModalError) setItemModalError(null);
+                  }}
+                />
+              </div>
+            </div>
             <div className="space-y-1.5">
-              <Label htmlFor="item-sku">SKU</Label>
+              <Label htmlFor="item-name">Item Name</Label>
               <Input
-                id="item-sku"
+                id="item-name"
                 required
-                placeholder="MED-GLV-L"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
+                placeholder="Nitrile Gloves (Large)"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (itemModalError) setItemModalError(null);
+                }}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="item-barcode">Barcode (optional)</Label>
-              <Input
-                id="item-barcode"
-                placeholder="6001000000099"
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-              />
+          </fieldset>
+
+          <fieldset className="space-y-3 border-t border-zinc-800 pt-4">
+            <legend className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Stock Policy
+            </legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="item-category">Category</Label>
+                <Input
+                  id="item-category"
+                  list="catalog-categories"
+                  required
+                  placeholder="Medical Supplies"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                />
+                <datalist id="catalog-categories">
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat} />
+                  ))}
+                </datalist>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="item-unit">Unit</Label>
+                <Select id="item-unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
+                  <option value="pcs">pcs</option>
+                  <option value="boxes">boxes</option>
+                  <option value="kg">kg</option>
+                  <option value="liters">liters</option>
+                  <option value="packs">packs</option>
+                  <option value="rolls">rolls</option>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="item-reorder">Reorder Level</Label>
+                <Input
+                  id="item-reorder"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  step="1"
+                  required
+                  value={reorderLevel}
+                  onChange={(e) => setReorderLevel(e.target.value)}
+                />
+              </div>
             </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="item-name">Item Name</Label>
-            <Input
-              id="item-name"
-              required
-              placeholder="Nitrile Gloves (Large)"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="item-category">Category</Label>
-              <Input
-                id="item-category"
-                required
-                placeholder="Medical Supplies"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="item-unit">Unit</Label>
-              <Select id="item-unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
-                <option value="pcs">pcs</option>
-                <option value="boxes">boxes</option>
-                <option value="kg">kg</option>
-                <option value="liters">liters</option>
-                <option value="packs">packs</option>
-                <option value="rolls">rolls</option>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="item-reorder">Reorder Level</Label>
-              <Input
-                id="item-reorder"
-                type="number"
-                min="0"
-                step="1"
-                required
-                value={reorderLevel}
-                onChange={(e) => setReorderLevel(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setItemModalOpen(false)}>
+          </fieldset>
+
+          <div className="flex items-center justify-between gap-3 border-t border-zinc-800 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setItemModalOpen(false);
+                setItemModalError(null);
+              }}
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={savingItem}>
-              {savingItem ? "Saving..." : editingItem ? "Save Changes" : "Create Item"}
+            <Button type="submit" disabled={savingItem} aria-busy={savingItem}>
+              {savingItem ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Saving...
+                </>
+              ) : editingItem ? (
+                "Save Changes"
+              ) : (
+                "Create Item"
+              )}
             </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Add Stock (STOCK_IN) Quick Modal */}
+      {/* Add Stock Modal */}
       <Modal
         open={stockInItem !== null}
-        onClose={() => setStockInItem(null)}
-        title={`Add Stock (STOCK_IN) — ${stockInItem?.name ?? ""}`}
-        description="Automatically increments store stock inside an atomic transaction (works offline)."
+        onClose={() => {
+          setStockInItem(null);
+          setStockInError(null);
+        }}
+        title={`Add Stock — ${stockInItem?.name ?? ""}`}
+        description="Adds incoming supplies to store stock immediately (works offline and syncs automatically)."
       >
         {stockInItem && (
           <form onSubmit={(e) => void handleStockInSubmit(e)} className="space-y-4">
+            {stockInError && (
+              <AlertBanner variant="error" onDismiss={() => setStockInError(null)}>
+                {stockInError}
+              </AlertBanner>
+            )}
+
             <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950 p-4">
               <div>
                 <p className="text-xs text-zinc-400">Current Stock</p>
@@ -774,11 +1113,15 @@ export function StoreManagerDashboard({
               <Input
                 id="stock-in-qty"
                 type="number"
+                inputMode="decimal"
                 min="0.001"
                 step="any"
                 required
                 value={stockInQty}
-                onChange={(e) => setStockInQty(e.target.value)}
+                onChange={(e) => {
+                  setStockInQty(e.target.value);
+                  if (stockInError) setStockInError(null);
+                }}
               />
             </div>
 
@@ -804,27 +1147,52 @@ export function StoreManagerDashboard({
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setStockInItem(null)}>
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setStockInItem(null);
+                  setStockInError(null);
+                }}
+              >
                 Cancel
               </Button>
-              <Button type="submit" variant="success" disabled={submittingTx}>
-                {submittingTx ? "Recording..." : online ? "Record STOCK_IN" : "Queue Offline"}
+              <Button type="submit" disabled={submittingTx} aria-busy={submittingTx}>
+                {submittingTx ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Recording...
+                  </>
+                ) : online ? (
+                  "Record Stock In"
+                ) : (
+                  "Queue Offline"
+                )}
               </Button>
             </div>
           </form>
         )}
       </Modal>
 
-      {/* Verified Stock Count (ADJUSTMENT) Modal */}
+      {/* Verified Stock Count Modal */}
       <Modal
         open={adjustItem !== null}
-        onClose={() => setAdjustItem(null)}
+        onClose={() => {
+          setAdjustItem(null);
+          setAdjustError(null);
+        }}
         title={`Verified Stock Count — ${adjustItem?.name ?? ""}`}
-        description="Reconcile physical shelf count against system stock via an immutable ADJUSTMENT entry."
+        description="Reconcile your physical shelf count against system stock with an audited adjustment entry."
       >
         {adjustItem && (
           <form onSubmit={(e) => void handleAdjustmentSubmit(e)} className="space-y-4">
+            {adjustError && (
+              <AlertBanner variant="error" onDismiss={() => setAdjustError(null)}>
+                {adjustError}
+              </AlertBanner>
+            )}
+
             <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950 p-4">
               <div>
                 <p className="text-xs text-zinc-400">System Balance</p>
@@ -846,11 +1214,15 @@ export function StoreManagerDashboard({
               <Input
                 id="counted-stock"
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="any"
                 required
                 value={countedStock}
-                onChange={(e) => setCountedStock(e.target.value)}
+                onChange={(e) => {
+                  setCountedStock(e.target.value);
+                  if (adjustError) setAdjustError(null);
+                }}
               />
             </div>
 
@@ -861,16 +1233,33 @@ export function StoreManagerDashboard({
                 required
                 placeholder="e.g. Monthly shelf recount — 2 damaged boxes removed"
                 value={adjustNotes}
-                onChange={(e) => setAdjustNotes(e.target.value)}
+                onChange={(e) => {
+                  setAdjustNotes(e.target.value);
+                  if (adjustError) setAdjustError(null);
+                }}
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setAdjustItem(null)}>
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setAdjustItem(null);
+                  setAdjustError(null);
+                }}
+              >
                 Cancel
               </Button>
-              <Button type="submit" disabled={submittingTx}>
-                {submittingTx ? "Saving..." : "Post Adjustment"}
+              <Button type="submit" disabled={submittingTx} aria-busy={submittingTx}>
+                {submittingTx ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Saving...
+                  </>
+                ) : (
+                  "Post Count Adjustment"
+                )}
               </Button>
             </div>
           </form>

@@ -176,6 +176,10 @@ export async function discardQueuedTransaction(idempotencyKey: string): Promise<
   await db.transactionQueue.delete(idempotencyKey);
 }
 
+export async function restoreQueuedTransaction(entry: QueuedTransaction): Promise<void> {
+  await db.transactionQueue.put(entry);
+}
+
 export async function clearRejectedTransactions(): Promise<number> {
   const rejected = await db.transactionQueue.filter((q) => Boolean(q.error)).toArray();
   await db.transactionQueue.bulkDelete(rejected.map((q) => q.idempotency_key));
