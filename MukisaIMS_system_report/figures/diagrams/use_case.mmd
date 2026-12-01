@@ -1,0 +1,48 @@
+%%{init: {'theme': 'neutral', 'themeVariables': {'fontSize': '14px'}}}%%
+flowchart LR
+    ITOp(["IT Operator / DevOps"])
+    Admin(["System Administrator\nADMIN"])
+    Manager(["Store Manager\nSTORE_MANAGER"])
+    Requestor(["Department Staff\nREQUESTOR"])
+
+    subgraph BootstrapDomain["System Initialization"]
+        UC_Migrate("Run Alembic Migrations\nalembic upgrade head")
+        UC_Superuser("Bootstrap Initial Admin\nCLI create-superuser")
+    end
+
+    subgraph AdminDomain["User Governance and Read-Only Oversight"]
+        UC_UserMgmt("Provision, Edit Role, Reset Password,\nDeactivate, or Delete Unused Users")
+        UC_AuditView("Inspect KPIs, Catalog, Low-Stock Alerts,\nand Global Ledger - Read-Only")
+    end
+
+    subgraph StoreDomain["Catalog and Stock Custodianship"]
+        UC_Catalog("Register and Edit Catalog SKUs\nOnline Only")
+        UC_StockIn("Record Incoming Stock - STOCK_IN\nPurchased or Donated")
+        UC_Adjust("Record Verified Shelf Count\nADJUSTMENT with Audit Reason")
+        UC_StoreLedger("View Full Store Movement Ledger")
+    end
+
+    subgraph RequestorDomain["Supply Checkout and Offline Operations"]
+        UC_Browse("Browse Live Catalog and\nScan Item Barcodes")
+        UC_StockOut("Build Take-Out Cart and\nSubmit STOCK_OUT")
+        UC_MyHistory("View Personal Take-Out History")
+        UC_SyncQueue("Manage Offline Queue,\nSync Now, and Resolve Conflicts")
+    end
+
+    ITOp --> UC_Migrate
+    ITOp --> UC_Superuser
+
+    Admin --> UC_UserMgmt
+    Admin --> UC_AuditView
+
+    Manager --> UC_Catalog
+    Manager --> UC_StockIn
+    Manager --> UC_Adjust
+    Manager --> UC_StoreLedger
+    Manager --> UC_Browse
+    Manager --> UC_SyncQueue
+
+    Requestor --> UC_Browse
+    Requestor --> UC_StockOut
+    Requestor --> UC_MyHistory
+    Requestor --> UC_SyncQueue

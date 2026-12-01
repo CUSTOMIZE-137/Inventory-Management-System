@@ -14,4 +14,10 @@ node_modules/
 **/node_modules/
 frontend/dist/
 *.tsbuildinfo
+MukisaIMS_system_report/*.aux
+MukisaIMS_system_report/*.lof
+MukisaIMS_system_report/*.log
+MukisaIMS_system_report/*.lot
+MukisaIMS_system_report/*.out
+MukisaIMS_system_report/*.toc
 .DS_Store

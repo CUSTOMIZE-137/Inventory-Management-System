@@ -1,0 +1,1010 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage[hidelinks,breaklinks=true,plainpages=false]{hyperref}
+
+\setlength{\headheight}{14pt}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\fboxsep}{0pt}
+\setlength{\fboxrule}{0.6pt}
+\sloppy
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small MukisaIMS v2.0.0 --- System Documentation and Handover Report}
+\rhead{\small Mukisa Foundation}
+\cfoot{\small Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    columns=fullflexible
+}
+
+\captionsetup{font=small,labelfont=bf}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{0.8cm}
+
+\includegraphics[height=2.6cm]{figures/brand-logo.png}
+
+\vspace{0.5cm}
+{\Large\bfseries MUKISA FOUNDATION\par}
+\vspace{0.25cm}
+{\large Organizational Systems Architecture and Technical Handover\par}
+
+\vspace{1.2cm}
+\rule{\textwidth}{1.2pt}
+\vspace{0.5cm}
+
+{\Huge\bfseries MukisaIMS\par}
+\vspace{0.25cm}
+{\LARGE Offline-First Inventory Management System\par}
+\vspace{0.35cm}
+{\Large Organizational System Documentation and Handover Report\par}
+
+\vspace{0.5cm}
+\rule{\textwidth}{1.2pt}
+
+\vspace{1.2cm}
+
+\begin{tabularx}{0.90\textwidth}{l X}
+\toprule
+\textbf{System Name} & MukisaIMS (Inventory Management System) \\
+\textbf{System Version} & v2.0.0 Production Release Baseline (Git commit \texttt{0de53d8}) \\
+\textbf{Organization} & Mukisa Foundation --- Stores, Operations, and Administration \textbf{[TO BE CONFIRMED: Official legal entity name and all covered departments]} \\
+\textbf{Prepared By} & Oketayot Ansgar Obwona / CUSTOMIZE 137 \\
+\textbf{Date} & December 01, 2026 \\
+\textbf{Document Status} & Handover Release Candidate --- Pending Final Organizational Sign-Off \textbf{[TO BE CONFIRMED: Mark Operational upon leadership approval]} \\
+\textbf{Primary Audience} & Executive Leadership, Store Operations Staff, Internal IT Team, and Future Maintainers \\
+\textbf{Classification} & Internal Use Only \\
+\bottomrule
+\end{tabularx}
+
+\vfill
+
+{\small Source baseline: \texttt{CUSTOMIZE-137/Inventory-Management-System}, branch \texttt{staging}, commit \texttt{0de53d8} (2026-11-30).\par}
+{\small All UI screenshots were captured live from MukisaIMS v2.0.0 using non-sensitive demonstration accounts and authentic Mukisa Foundation consumable categories. Production credentials and secrets are excluded.\par}
+\end{titlepage}
+
+\section{Document Control}
+
+This section establishes formal governance metadata, source baseline provenance, and revision history for the MukisaIMS v2.0.0 organizational handover report. Operational details that depend on final production hosting or administrative policy decisions are clearly tagged with \textbf{[TO BE CONFIRMED]} for resolution prior to formal cutover sign-off.
+
+\subsection{Document Metadata}
+
+\begin{table}[H]
+\centering
+\caption{Document Control and Governance Metadata}
+\label{tab:doc_metadata}
+\begin{tabularx}{\textwidth}{p{4.2cm} X}
+\toprule
+\textbf{Attribute} & \textbf{Value} \\
+\midrule
+Document Title & MukisaIMS v2.0.0 Organizational System Documentation and Handover Report \\
+System Identifier & MukisaIMS (Offline-First Progressive Web Application) \\
+Software Version & v2.0.0 (\texttt{backend/app/main.py}, \texttt{frontend/package.json}) \\
+Source Baseline & GitHub \texttt{CUSTOMIZE-137/Inventory-Management-System}, branch \texttt{staging}, commit \texttt{0de53d8} \\
+Target Organization & Mukisa Foundation --- Stores, Kitchen/Nutrition, Clinic/Therapy, and Administration \textbf{[TO BE CONFIRMED: Official legal entity name and final department list]} \\
+Prepared By & Oketayot Ansgar Obwona / CUSTOMIZE 137 \\
+Report Date & December 01, 2026 \\
+Document Status & Handover Release Candidate \textbf{[TO BE CONFIRMED: Update to Final Handover / Operational upon sign-off]} \\
+Review Cadence & Annual or upon major software release \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Revision History}
+
+\begin{table}[H]
+\centering
+\caption{System and Document Revision History}
+\label{tab:revision_history}
+\begin{tabularx}{\textwidth}{p{1.5cm} p{2.3cm} p{3.3cm} X}
+\toprule
+\textbf{Version} & \textbf{Date} & \textbf{Author} & \textbf{Summary of Changes} \\
+\midrule
+0.1 & 2026-11-02 & Oketayot Ansgar Obwona & Initial FastAPI backend, relational schema, and branded web interface (commits \texttt{ef28768}, \texttt{a0f9759}). \\
+0.2 & 2026-11-20 & Oketayot Ansgar Obwona & Streamlined v2.0.0 architecture: 3-table immutable ledger schema, strict 3-role RBAC, offline-first PWA (Dexie.js and Workbox), and Docker/Vercel deployment configs (commits \texttt{47065ff}, \texttt{cf5ed5e}). \\
+0.3 & 2026-11-23 & Oketayot Ansgar Obwona & Purged legacy demo accounts, added CLI superuser provisioning, added \texttt{stock\_source} (\texttt{purchased}/\texttt{donated}) intake tracking, and added AWS EC2 \texttt{Caddyfile} (commit \texttt{dce33af}). \\
+0.4 & 2026-11-30 & Oketayot Ansgar Obwona & Applied UX audit refinements, added safe admin user deletion for unused accounts, finalized MukisaIMS PWA branding, and generated system diagrams (commits \texttt{fe92f31}, \texttt{0de53d8}). \\
+1.0 & 2026-12-01 & Oketayot Ansgar Obwona & Complete organizational handover report incorporating vector system diagrams, eight live UI scenario captures across all roles and offline conflict recovery, legacy April 2026 audit evidence, and verified \texttt{pytest} execution results. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\newpage
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables
+\newpage
+
+\section{Executive Summary}
+
+\subsection{Problem Statement}
+
+Prior to MukisaIMS, organizational consumables, hygiene supplies, and donated provisions were tracked manually across multi-sheet Excel workbooks such as \texttt{CONSUMABLES AND SUNDRIES APRILS 2026.xlsx}. That workbook splits operations across separate tabs---\texttt{DONATIONS IN KIND} (211 rows), \texttt{PURCHASED ITEMS} (1,000 rows), and monthly reconciliation sheets (\texttt{JAN 2026} through \texttt{APRIL2026}, 307 rows)---requiring manual transcription and end-of-month arithmetic.
+
+An audit of the \texttt{APRIL2026} reconciliation sheet exposes the concrete operational risks of spreadsheet-driven inventory tracking:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Impossible Negative Balances:} Unlogged deliveries and unvalidated manual take-outs resulted in negative closing figures, including \textit{Cooking Oil} (27.5 opening, 34.5 taken, closing \textbf{-7}), \textit{Powder Milk (Latto 2.5kg)} (1 opening, 3 taken, closing \textbf{-2}), and \textit{Diapers (Pampers) Packs} (12 opening, 79 taken, closing \textbf{-67}).
+    \item \textbf{Fractional Unit Drift:} Kitchen and nutrition staff routinely withdraw fractional quantities (such as 31.5 liters of cooking oil or 3.5 kg of millet flour), making manual tallying error-prone without decimal-precision controls.
+    \item \textbf{No Segregation of Duties or Live Auditability:} Spreadsheets do not enforce role separation between store custodians and staff withdrawing supplies, do not reliably tie every withdrawal to an authenticated staff member and timestamp, and break down when internet connectivity drops inside store rooms.
+\end{itemize}
+
+\subsection{Solution Overview}
+
+\textbf{MukisaIMS v2.0.0} is a custom, offline-first Progressive Web Application (PWA) built specifically for single-location organizational inventory control. It replaces manual stock sheets with a centralized PostgreSQL ledger and an installable web/mobile application accessible across desktops, tablets, and Android or iOS smartphones with zero app-store distribution fees.
+
+The system enforces strict separation of duties across three roles: \textbf{System Administrators} govern staff accounts and monitor read-only KPIs, low-stock alerts, and the global ledger; \textbf{Store Managers} maintain the SKU catalog, record incoming stock explicitly tagged as \textit{Purchased} or \textit{Donated}, and post verified physical count reconciliations; and \textbf{Requestors} browse live availability or scan barcodes to withdraw supplies through a persistent multi-item Take-Out Cart with real-time before-and-after balance previews. Every stock movement executes atomically inside a database transaction with row-level locking, preventing negative balances and appending an immutable audit entry. When store Wi-Fi drops, staff continue recording transactions offline; entries queue safely on-device in IndexedDB and synchronize automatically once connectivity returns, protected by UUIDv4 idempotency keys that prevent duplicate submissions.
+
+\subsection{Key Organizational Impact}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Elimination of Negative Balances and Math Drift:} Server-side atomic transactions (\texttt{SELECT ... FOR UPDATE}) paired with PostgreSQL \texttt{CHECK (current\_stock >= 0)} constraints and \texttt{Numeric(18,3)} precision eliminate formula errors and negative closing balances.
+    \item \textbf{Tamper-Evident Donor and Operational Auditability:} Every balance change permanently records actor identity, role, timestamp, previous balance, signed delta, remaining balance, intake source (\texttt{purchased} or \texttt{donated}), and operational notes in an append-only PostgreSQL table protected against \texttt{UPDATE}, \texttt{DELETE}, or \texttt{TRUNCATE} by a database trigger.
+    \item \textbf{Zero Downtime During Internet Outages:} Workbox Service Worker precaching and Dexie.js IndexedDB storage allow store staff and requestors to check stock and log movements offline, automatically reconciling upon reconnection with isolated conflict review.
+    \item \textbf{Hardware-Free Barcode Scanning:} Staff scan EAN-13, EAN-8, Code 128, and QR codes using standard smartphone cameras rather than purchasing dedicated handheld scanners.
+    \item \textbf{Proactive Reorder Triage:} Real-time reorder flagging (\texttt{current\_stock <= reorder\_level}) highlights out-of-stock and low-stock consumables ordered by urgency for both Store Managers and Administrators.
+\end{itemize}
+
+\subsection{Resource and Cost Snapshot}
+
+Table~\ref{tab:resource_cost} summarizes the infrastructure components, recurring cost posture, and internal ownership boundaries for running MukisaIMS in production.
+
+\begin{table}[H]
+\centering
+\caption{Production Resource, Cost, and Ownership Snapshot}
+\label{tab:resource_cost}
+\begin{tabularx}{\textwidth}{p{3.2cm} X p{3.4cm} p{2.8cm}}
+\toprule
+\textbf{Resource / Service} & \textbf{Operational Purpose} & \textbf{Estimated Cost} & \textbf{Owner} \\
+\midrule
+Application and Reverse Proxy Hosting & Hosts the FastAPI backend and built Vite PWA frontend via AWS EC2 + Caddy, self-hosted Docker Compose, or Vercel Full-Stack. & \textbf{[TO BE CONFIRMED: Active hosting tier and monthly cost]} & \textbf{[TO BE CONFIRMED: Internal IT / Infrastructure Lead]} \\
+PostgreSQL 16 Database & Authoritative relational store for users, SKU catalog, and immutable stock ledger (self-hosted or managed Neon Postgres). & \textbf{[TO BE CONFIRMED: Database provider, tier, and monthly cost]} & \textbf{[TO BE CONFIRMED: Internal IT / DBA]} \\
+Domain Name and DNS & Organizational HTTPS subdomain (e.g., \texttt{inventory.mukisafoundation.org}) required for PWA installability and camera APIs. & \textbf{[TO BE CONFIRMED: Annual domain cost and registrar]} & \textbf{[TO BE CONFIRMED: Internal IT]} \\
+TLS / SSL Certificates & Mandatory HTTPS encryption (automated via Let's Encrypt in Caddy or platform-managed on Vercel). & USD 0 (Let's Encrypt or Vercel) & \textbf{[TO BE CONFIRMED: Internal IT]} \\
+Off-Site Backups & Automated encrypted PostgreSQL snapshots stored off-host for disaster recovery. & \textbf{[TO BE CONFIRMED: Backup storage provider and monthly cost]} & \textbf{[TO BE CONFIRMED: Internal IT]} \\
+Software Licensing & MukisaIMS application code (MIT License) and open-source stack (FastAPI, PostgreSQL, React, Vite, Workbox, Dexie). & USD 0 licensing fee & Mukisa Foundation / Development Team \\
+Ongoing Maintenance & OS/dependency patching, monthly user offboarding reviews, and quarterly backup restore drills. & \textbf{[TO BE CONFIRMED: Internal FTE allocation or support retainer]} & \textbf{[TO BE CONFIRMED: System Admin / IT Support]} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Organizational Scope and User Roles}
+
+\subsection{In-Scope vs. Out-of-Scope Boundaries}
+
+MukisaIMS v2.0.0 focuses on disciplined, zero-bloat single-location stock control. Table~\ref{tab:scope_boundary} clarifies delivered capabilities against explicitly deferred features.
+
+\begin{table}[H]
+\centering
+\caption{In-Scope vs. Out-of-Scope System Boundary}
+\label{tab:scope_boundary}
+\begin{tabularx}{\textwidth}{p{2.8cm} X X}
+\toprule
+\textbf{Functional Area} & \textbf{In-Scope (Delivered in v2.0.0)} & \textbf{Out-of-Scope / Deferred} \\
+\midrule
+User and Access Governance & Strict 3-role RBAC (\texttt{ADMIN}, \texttt{STORE\_MANAGER}, \texttt{REQUESTOR}), Argon2id password hashing, HS256 JWT authentication, admin user provisioning/role updates/password resets/deactivation/safe deletion, CLI superuser bootstrapping, login rate limiting. & Self-service user signup, enterprise SSO (SAML/OAuth2/Entra ID), multi-factor authentication (MFA), automated self-service forgot-password emails. \\
+Catalog Management & Single-location SKU catalog with unique uppercase SKU, optional unique barcode, name, category, unit of measure (\texttt{pcs}, \texttt{boxes}, \texttt{kg}, \texttt{liters}, \texttt{packs}, \texttt{rolls}), reorder level, and live status badges (\texttt{Healthy}, \texttt{Low}, \texttt{Out}). & Multi-warehouse or inter-branch transfers, automatic unit conversions, batch/lot tracking, expiry-date tracking (FEFO), item deletion, item photos, offline catalog editing. \\
+Stock Movements and Ledger & Atomic \texttt{STOCK\_IN} (tagged \texttt{purchased} or \texttt{donated}), \texttt{STOCK\_OUT} (multi-item take-out cart), and \texttt{ADJUSTMENT} (verified physical count reconciliation); immutable before/after ledger; non-negative stock guards. & Multi-stage requisition approvals (request to supervisor approval to issue), purchase order (PO) workflows, vendor/donor CRM records, financial cost valuation (FIFO/LIFO). \\
+Offline and Mobile Support & Installable HTTPS PWA (iOS, Android, Desktop), App Shell precaching, offline catalog lookup, IndexedDB transaction outbox, automatic reconnect batch sync with UUIDv4 idempotency, Workbox Background Sync, camera barcode scanning. & Native App Store or Play Store compiled binaries, offline catalog item creation/editing, offline user administration. \\
+Reporting and Alerts & Real-time role-based KPI cards, urgency-sorted in-app low-stock alerts, searchable and filterable global and personal ledger views. & Automated email/SMS/Web Push alerts, downloadable CSV/Excel/PDF exports, scheduled digest reports, historical trend charts. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Role-Based Access Control (RBAC) Matrix}
+
+All authorization rules are enforced server-side on every request via FastAPI dependencies (\texttt{current\_user}, \texttt{require\_roles}) and service-layer guards (\texttt{\_enforce\_transaction\_rbac}), and reflected in the role-routed frontend shell. Table~\ref{tab:rbac_matrix} maps each system role to its organizational equivalent, permitted operations, and enforced restrictions.
+
+\begin{longtable}{p{2.5cm} p{2.7cm} p{4.6cm} p{4.4cm}}
+\caption{Role-Based Access Control (RBAC) Matrix}
+\label{tab:rbac_matrix} \\
+\toprule
+\textbf{System Role} & \textbf{Organizational Equivalent} & \textbf{Permitted Actions} & \textbf{Restrictions} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{System Role} & \textbf{Organizational Equivalent} & \textbf{Permitted Actions} & \textbf{Restrictions} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{ADMIN} \newline (System Admin) & IT Administrator, Operations Director, or Internal Auditor \textbf{[TO BE CONFIRMED: Official internal job titles]} & Provision new users; list all accounts; assign or change roles; reset passwords; activate or deactivate accounts; permanently delete users with zero ledger history; view system KPIs; read-only inspection of catalog, low-stock alerts, and global immutable ledger. & Cannot create or edit catalog items (HTTP 403); cannot record \texttt{STOCK\_IN}, \texttt{STOCK\_OUT}, or \texttt{ADJUSTMENT} transactions (HTTP 403); cannot demote, deactivate, or delete own account (HTTP 400); cannot delete users with ledger entries (HTTP 409). \\
+\midrule
+\texttt{STORE\_MANAGER} \newline (Store Manager) & Storekeeper, Inventory Officer, or Logistics Lead \textbf{[TO BE CONFIRMED: Official internal job titles]} & Create and update catalog metadata (online); browse catalog, filter low-stock items, and scan barcodes; record incoming \texttt{STOCK\_IN} tagged \texttt{purchased} or \texttt{donated} (online or offline); post verified count \texttt{ADJUSTMENT} reconciliations (online or offline); view full store ledger; manage local offline sync queue. & Cannot manage users, reset passwords, or access admin audit summary (HTTP 403); cannot post \texttt{STOCK\_OUT} take-outs (HTTP 403, enforcing custodian/consumer separation); cannot overwrite \texttt{current\_stock} directly on item endpoints. \\
+\midrule
+\texttt{REQUESTOR} \newline (Requestor) & Nursery/Therapy Nurse, Kitchen/Nutrition Lead, Caregiver, or Program Officer \textbf{[TO BE CONFIRMED: Official internal job titles]} & Browse catalog with live balances, category filters, and In-Stock-Only toggle; scan barcodes into Take-Out Cart; submit single or multi-item \texttt{STOCK\_OUT} take-outs with live remaining-stock preview (online or offline); view personal take-out history only; manage local offline sync queue. & Read-only catalog access; cannot create or edit items (HTTP 403); cannot record \texttt{STOCK\_IN} or \texttt{ADJUSTMENT} (HTTP 403); cannot view other users' transactions, user lists, or admin KPIs (HTTP 403 / server-side user filter). \\
+\end{longtable}
+
+\subsection{Actor Interactions (Use-Case Overview)}
+
+Figure~\ref{fig:use_case} maps every organizational actor to the authorized functional domains in MukisaIMS, highlighting the strict separation of duties between administration, store custodianship, and departmental supply checkout.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figures/diagrams/use_case.pdf}
+\caption{MukisaIMS Role-Based Use-Case and Actor Interaction Diagram}
+\label{fig:use_case}
+\end{figure}
+
+This diagram shows clearly which staff roles are permitted to perform each action inside MukisaIMS so that no single person can simultaneously add supplies and withdraw them without oversight. System Administrators govern accounts and monitor read-only audit records, Store Managers control the catalog and deliveries, and Requestors can only withdraw available items and view their own history.
+
+\subsection{Core Business Workflows}
+
+MukisaIMS standardizes five operational workflows across the organization:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{System Bootstrap and User Provisioning (\texttt{ADMIN}):} After initial deployment and Alembic migration, an IT operator executes \texttt{python -m app.cli create-superuser} on the backend host to create the first active \texttt{ADMIN} account (no demo credentials are shipped). The Administrator signs into the Administration Console, clicks \textbf{Add User}, enters full name, email, and initial password (minimum 8 characters), and assigns a role. Role edits, deactivations, and deletions require explicit confirmation modals. Deactivating a departed staff member immediately blocks their active JWT on their very next API call because the backend reloads the live user record from PostgreSQL on every request.
+    \item \textbf{Catalog Registration and Incoming Stock Intake (\texttt{STORE\_MANAGER}):} While online, the Store Manager creates each item via \textbf{New Item} with a unique SKU (normalized uppercase), optional unique barcode, name, category (with autocomplete suggestions), unit of measure, and reorder threshold. New SKUs always start at \texttt{current\_stock = 0} so every unit on hand has an audited origin. Using \textbf{Add Initial Stock}, the row \textbf{Add Stock} button, or \textbf{Scan Barcode}, the Store Manager records a \texttt{STOCK\_IN} entry specifying positive quantity (up to 3 decimal places), intake source (\texttt{Purchased} or \texttt{Donated}), and optional supplier invoice or donor reference note.
+    \item \textbf{Verified Physical Stock Count Reconciliation (\texttt{STORE\_MANAGER}):} During periodic shelf counts, the Store Manager opens \textbf{Count} on an item, inspects the live system balance, enters the verified physical count ($\ge 0$), and documents a mandatory audit reason (e.g., ``Monthly shelf verification --- 2 dented tins removed from issue shelf''). The interface computes the signed variance immediately. Submitting creates an \texttt{ADJUSTMENT} row capturing \texttt{previous\_stock}, \texttt{remaining\_stock} equal to the verified count, and \texttt{quantity} equal to the absolute variance; zero-variance submissions are rejected.
+    \item \textbf{Stock Lookup and Multi-Item Take-Out (\texttt{REQUESTOR}):} Requestors search or filter available items (including \textbf{In Stock Only}) or scan item barcodes using their smartphone rear camera to build a persistent \textbf{Take-Out Cart} (saved automatically in \texttt{localStorage}). Quantity controls enforce live stock limits and display exact \texttt{Before -> After} remaining balances, highlighting items that will drop at or below their reorder level. Submitting with a destination/purpose note (e.g., ``Children's Home Kitchen \& Nursery Morning Issue'') posts one atomic \texttt{STOCK\_OUT} ledger row per cart line under \texttt{SELECT ... FOR UPDATE} row locks.
+    \item \textbf{Offline Recording and Automatic Reconnection Sync (\texttt{STORE\_MANAGER} and \texttt{REQUESTOR}):} If store Wi-Fi drops, the persistent top bar switches to \textbf{Offline}. Staff continue browsing cached catalog stock and submitting \texttt{STOCK\_IN}, \texttt{ADJUSTMENT}, or \texttt{STOCK\_OUT} entries, which save atomically to IndexedDB (\texttt{InventoryPWA\_v2}) with optimistic stock previews and an \textbf{Offline -- N queued} badge. Upon reconnection or tab focus, queued entries dispatch chronologically to \texttt{POST /api/v1/transactions/sync}. Each entry executes inside an isolated database savepoint: valid movements commit (\texttt{created}), duplicate retries return without double-counting (\texttt{replayed}), and conflicts (such as concurrent depletion while offline) surface with the exact server explanation (\texttt{rejected}) in the \textbf{Sync Queue} tab for staff review.
+\end{enumerate}
+
+Figure~\ref{fig:workflow} details the end-to-end offline-capable atomic synchronization sequence across the PWA client, IndexedDB outbox, reverse proxy, FastAPI service layer, and PostgreSQL.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figures/diagrams/workflow.pdf}
+\caption{Offline-Capable Atomic Stock Synchronization Sequence Diagram}
+\label{fig:workflow}
+\end{figure}
+
+This sequence illustrates how every stock movement is first written safely onto the staff member's device with a unique tracking key before being transmitted to the central server, guaranteeing no lost entries during internet outages. When reconnected, the server locks each item individually to prevent over-withdrawals, ignores accidental duplicate retries, and isolates any invalid entry so all other queued transactions succeed cleanly.
+
+\section{Functional Overview (Modules and Features)}
+
+\subsection{Module Breakdown}
+
+MukisaIMS v2.0.0 comprises six user-facing modules. Table~\ref{tab:module_summary} summarizes their responsibilities and enforced rules, followed by detailed module specifications.
+
+\begin{longtable}{p{2.9cm} p{2.3cm} p{4.5cm} p{4.5cm}}
+\caption{Summary of MukisaIMS User-Facing Modules}
+\label{tab:module_summary} \\
+\toprule
+\textbf{Module} & \textbf{Primary Roles} & \textbf{Core Capabilities} & \textbf{Enforced Business Rules} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Module} & \textbf{Primary Roles} & \textbf{Core Capabilities} & \textbf{Enforced Business Rules} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1. Authentication and App Shell & All Roles & Email/password login with visibility toggle, JWT session persistence, live connectivity/sync status bar, role-based workspace routing, cross-OS PWA install prompts. & Generic HTTP 401 prevents email enumeration; login rate-limited to 15 attempts/60s per IP+email; inactive accounts revoked immediately; offline boot uses cached profile if token exists. \\
+\midrule
+2. Administration and Governance Console & \texttt{ADMIN} & Create/update/delete users, role changes, password resets, account activation toggle; read-only KPIs, catalog inspection, low-stock alerts, global audit ledger. & Self-lockout protection blocks admin self-demotion, self-deactivation, or self-deletion; users with ledger entries cannot be deleted (HTTP 409); zero inventory write access. \\
+\midrule
+3. Store Catalog and Stock Control & \texttt{STORE\_MANAGER} & Register and edit SKU catalog metadata, search/filter catalog and low-stock alerts, log \texttt{STOCK\_IN} (\texttt{purchased}/\texttt{donated}), post \texttt{ADJUSTMENT} counts, inspect full store ledger. & New SKUs initialize at 0 stock; SKUs normalized uppercase and unique; optional barcodes unique; catalog edits require online connection; \texttt{ADJUSTMENT} requires audit note and non-zero delta. \\
+\midrule
+4. Requestor Lookup and Take-Out Cart & \texttt{REQUESTOR} & Search/filter store stock, In-Stock-Only toggle, barcode-to-cart scanning, multi-item Take-Out Cart with remaining-stock preview, personal take-out history. & Out-of-stock items blocked from cart; quantities clamp to live stock; cart drafts persist in \texttt{localStorage}; history strictly scoped to authenticated requestor on server. \\
+\midrule
+5. Camera Barcode and QR Scanner & \texttt{STORE\_MANAGER}, \texttt{REQUESTOR} & Rear-camera live preview, 350ms continuous auto-scan loop plus manual capture; instant SKU/barcode lookup opening Stock-In or adding +1 to cart. & Uses hardware \texttt{BarcodeDetector} (EAN-13, EAN-8, Code 128, QR) with lazy-loaded \texttt{zxing-wasm} fallback; requires HTTPS secure context; releases camera tracks on close. \\
+\midrule
+6. Offline Engine and Sync Queue Panel & \texttt{STORE\_MANAGER}, \texttt{REQUESTOR} & Local IndexedDB caching (\texttt{InventoryPWA\_v2}), optimistic balance updates, auto-sync on reconnect/focus, manual \textbf{Sync Now}, per-item \textbf{Discard} with \textbf{Undo}, bulk \textbf{Clear Failed}. & UUIDv4 \texttt{idempotency\_key} prevents duplicates; per-item server savepoint isolation prevents one rejection from blocking valid items; requests persistent browser storage. \\
+\end{longtable}
+
+\subsubsection{Module 1: Authentication and Application Shell (\texttt{AppShell})}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Purpose:} Secures application entry, maintains continuous visibility of network and synchronization health, guides cross-platform PWA installation, and routes authenticated users exclusively to their authorized workspace.
+    \item \textbf{Inputs and Outputs:} Submits email and password to \texttt{POST /api/v1/auth/login}, storing the returned HS256 Bearer JWT and \texttt{UserRead} profile in \texttt{localStorage} (\texttt{ims\_v2\_access\_token}, \texttt{ims\_v2\_cached\_user}). Validates sessions on load via \texttt{GET /api/v1/auth/me}.
+    \item \textbf{Enforced Business Rules:} Any HTTP 401 clears stored credentials and returns to Sign-In. When \texttt{/api/v1/auth/me} fails due to a network \texttt{TypeError} while a cached token and profile exist, the shell boots seamlessly in Offline Mode. Cross-OS detection (\texttt{src/pwa.ts}) identifies iOS Safari, Android Chrome, in-app browsers, and desktop browsers to display native install prompts or tailored guidance (\texttt{InstallPwaModal}).
+\end{itemize}
+
+\subsubsection{Module 2: Administration and Governance Console (\texttt{AdminDashboard})}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Purpose:} Centralizes staff lifecycle administration and provides non-mutating executive and audit visibility across store inventory.
+    \item \textbf{Inputs and Outputs:} Exposes four KPI-backed tabs implementing a semantic ARIA \texttt{tablist}: (1) \textbf{User Management} (active/total users, role breakdown, creation, inline role reassignment, password reset, activate/deactivate, unused-user deletion), (2) \textbf{Catalog Items} (read-only catalog with search, category, and stock status filters), (3) \textbf{Low-Stock Alerts} (read-only list ordered by out-of-stock first, then largest reorder deficit, then alphabetically), and (4) \textbf{Immutable Ledger} (read-only table displaying up to 250 latest transactions with actor name/role, type badge, \texttt{Purchased}/\texttt{Donated} badge, balance snapshot, and notes).
+    \item \textbf{Enforced Business Rules:} Self-action controls (role change, deactivate, delete) are disabled in the UI with a \texttt{(You)} indicator and blocked server-side (HTTP 400). Attempting to delete any user linked to \texttt{stock\_transactions} returns HTTP 409 Conflict, guiding the Administrator to deactivate the account instead.
+\end{itemize}
+
+\subsubsection{Module 3: Store Catalog and Stock Control (\texttt{StoreManagerDashboard})}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Purpose:} Serves as the daily operational workstation for Store Managers to register SKUs, receive purchased or donated deliveries, perform verified physical count reconciliations, and review store-wide stock movements.
+    \item \textbf{Inputs and Outputs:} Presents four KPI cards (\textit{Catalog Items}, clickable \textit{Low-Stock Alerts} filter toggle, \textit{Total Units in Store}, and clickable \textit{Offline Queue} counter) above responsive views (touch cards below 768px; full desktop table at 768px and above). Includes three operational modals: \textbf{Register/Edit Item}, \textbf{Add Stock (\texttt{STOCK\_IN})}, and \textbf{Verified Stock Count (\texttt{ADJUSTMENT})}.
+    \item \textbf{Enforced Business Rules:} Catalog metadata edits require active connectivity so SKU and barcode uniqueness enforce server-side. Newly registered items start at \texttt{0} balance and offer a one-click \textbf{Add Initial Stock} banner. Scanning an unknown barcode while online offers a direct \textbf{Register Item} shortcut pre-populated with that barcode.
+\end{itemize}
+
+\subsubsection{Module 4: Requestor Store Lookup and Take-Out Cart (\texttt{RequestorDashboard})}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Purpose:} Provides departmental staff with fast catalog lookup, multi-item supply checkout, and personal withdrawal history.
+    \item \textbf{Inputs and Outputs:} Uses a two-column desktop layout pairing a filterable item card grid (search, category, \textbf{In Stock Only}, \textbf{Scan Barcode}) with a sticky \textbf{Take-Out Cart} (and sticky bottom bar on mobile). Exposes a personal \textbf{My History} tab showing up to 100 recent take-outs cached locally.
+    \item \textbf{Enforced Business Rules:} Out-of-stock items cannot be added. Quantity steppers and numeric inputs clamp to live available stock automatically. Cart contents and purpose notes persist to \texttt{localStorage} (\texttt{mukisa\_requestor\_cart\_draft\_v1}) across page reloads. Submitting creates one \texttt{STOCK\_OUT} transaction per cart item and displays an itemized before/after receipt.
+\end{itemize}
+
+\subsubsection{Module 5: Camera Barcode and QR Scanner (\texttt{BarcodeScannerModal})}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Purpose:} Eliminates manual SKU lookup errors using rear-facing smartphone or tablet cameras.
+    \item \textbf{Inputs and Outputs:} Streams rear-camera video (\texttt{facingMode: \{ ideal: "environment" \}}), executes a non-overlapping 350ms continuous scan loop plus manual \textbf{Capture Now}, resolves matches via \texttt{GET /api/v1/items/lookup/\{code\}} (or IndexedDB offline), and launches \textbf{Add Stock} (Store Manager) or adds +1 unit to the Take-Out Cart (Requestor).
+    \item \textbf{Enforced Business Rules:} Uses hardware-accelerated \texttt{window.BarcodeDetector} (EAN-13, EAN-8, Code 128, QR) when available, lazily loading \texttt{zxing-wasm/reader} otherwise. Automatically stops all camera tracks when dismissed.
+\end{itemize}
+
+\subsubsection{Module 6: Offline Engine and Sync Queue Panel (\texttt{db.ts}, \texttt{sync.ts}, \texttt{sw.ts})}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Purpose:} Guarantees zero data loss and predictable conflict handling across intermittent store network conditions.
+    \item \textbf{Inputs and Outputs:} Maintains three Dexie.js IndexedDB object stores (\texttt{items}, \texttt{transactionQueue}, \texttt{transactionsCache}) inside \texttt{InventoryPWA\_v2}, paired with Workbox precaching, \texttt{CacheFirst} static assets, \texttt{NetworkFirst} catalog caching (4-second timeout), and \texttt{BackgroundSyncPlugin} (\texttt{stock-transactions-queue}, 24-hour retention).
+    \item \textbf{Enforced Business Rules:} Requests browser persistent storage (\texttt{navigator.storage.persist()}) on boot. Rejected offline entries display exact server error banners in the \textbf{Sync Queue} tab alongside \textbf{Sync Now}, per-entry \textbf{Discard} (with single-step \textbf{Undo}), and bulk \textbf{Clear Failed}.
+\end{itemize}
+
+\subsection{Reporting, Dashboards, and Data Export Capabilities}
+
+Table~\ref{tab:reporting_capabilities} documents current reporting, alerting, and export capabilities in MukisaIMS v2.0.0.
+
+\begin{table}[H]
+\centering
+\caption{Reporting, Dashboard, Alerting, and Export Capabilities}
+\label{tab:reporting_capabilities}
+\begin{tabularx}{\textwidth}{p{3.6cm} p{2.7cm} X}
+\toprule
+\textbf{Capability} & \textbf{v2.0.0 Status} & \textbf{Implementation Details} \\
+\midrule
+Executive and Operational KPI Dashboards & Delivered & Live summary cards on \texttt{AdminDashboard} (active/total users, role breakdown, total SKUs, total units on hand, low-stock count, total ledger events) and \texttt{StoreManagerDashboard} (SKUs, categories, low-stock count, units, offline queue size). \\
+Low-Stock Alerting & Delivered (In-App) & Computed dynamically where \texttt{current\_stock <= reorder\_level}; surfaced via visual status badges (\texttt{Out}, \texttt{Low}, \texttt{Healthy}), Store Manager filter toggle, and urgency-sorted Admin Low-Stock Alerts tab. \\
+Audit Ledger Views & Delivered (In-App) & Append-only \texttt{stock\_transactions} history viewable in Admin Immutable Ledger (up to 250 latest rows with search and type filters), Store Manager Movement Ledger (up to 150 rows), and Requestor My History (up to 100 personal rows). \\
+External Notifications (Email / SMS / Push) & Not Implemented & No SMTP, SMS gateway, or Web Push provider is configured in v2.0.0; alerts require active inspection in the web application (deferred to Roadmap Phase 2). \\
+File Exports (CSV / Excel / PDF) & Not Implemented & No UI export endpoints or client-side spreadsheet/PDF exporters exist in v2.0.0; data is accessible via the UI or authenticated REST API (prioritized for Roadmap Phase 1). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Key Interface Highlights Across Operational Scenarios}
+
+Figures~\ref{fig:ui_login} through~\ref{fig:ui_sync_queue} capture eight live operational scenarios rendered directly from MukisaIMS v2.0.0 at 1440$\times$900 desktop resolution using authentic Mukisa Foundation consumable categories and non-sensitive demonstration accounts.
+
+\subsubsection{Scenario 1: Branded Sign-In and PWA Install Readiness}
+
+As shown in Figure~\ref{fig:ui_login}, unauthenticated staff access MukisaIMS through a focused sign-in view that communicates live synchronization status and PWA installability before login.
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.92\textwidth]{figures/screenshots/login.png}}
+\caption{Scenario 1 --- MukisaIMS Sign-In Screen and Persistent Top Status Bar}
+\label{fig:ui_login}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Persistent Header Bar:} Displays the MukisaIMS identity alongside the green \texttt{Synced} connectivity pill and one-tap \textbf{Install} trigger for desktop and mobile installation.
+    \item \textbf{Branded Credential Card:} Centers the Mukisa Foundation emblem above email and password inputs equipped with an accessible visibility toggle.
+    \item \textbf{Anti-Enumeration Authentication:} Unknown emails, inactive accounts, and incorrect passwords return one generic HTTP 401 message while rate limiting protects against brute-force retries.
+\end{itemize}
+
+\subsubsection{Scenario 2: System Administration --- Staff Lifecycle Governance}
+
+Figure~\ref{fig:ui_admin_users} shows the \texttt{ADMIN} workspace populated with six staff accounts across all three roles, demonstrating active users, an inactive former staff account (\textit{Florence Apio}), and self-lockout protection on the active administrator (\textit{Grace Namukasa (You)}).
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.92\textwidth]{figures/screenshots/admin_users.png}}
+\caption{Scenario 2 --- Administration Console: User Management and Self-Lockout Controls (\texttt{ADMIN})}
+\label{fig:ui_admin_users}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Executive KPI Tablist:} Top cards summarize \texttt{5 / 6} active users (1 admin, 1 manager, 4 requestors), \texttt{14} catalog items (\texttt{385} total units), \texttt{5} low-stock alerts, and \texttt{9} ledger events.
+    \item \textbf{Safe Lifecycle Controls:} Inline role selector, \textbf{Reset Password}, \textbf{Deactivate}/\textbf{Activate}, and \textbf{Delete} buttons enforce confirmation modals and disable destructive self-actions on \texttt{Grace Namukasa (You)}.
+    \item \textbf{Preserved Audit Integrity:} Deactivated staff (\textit{Florence Apio}) lose login access immediately while retaining their historical take-out records in the immutable ledger.
+\end{itemize}
+
+\subsubsection{Scenario 3: System Administration --- Read-Only Global Audit Ledger}
+
+Figure~\ref{fig:ui_admin_ledger} illustrates the read-only \textbf{Immutable Ledger} tab where leadership and internal auditors inspect all store activity without any ability to alter stock balances.
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.92\textwidth]{figures/screenshots/admin_audit_ledger.png}}
+\caption{Scenario 3 --- Administration Console: Read-Only Global Immutable Ledger (\texttt{ADMIN})}
+\label{fig:ui_admin_ledger}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Complete Event Attribution:} Every row displays UTC-backed local timestamp, actor name and role, color-coded transaction type (\texttt{Take-Out}, \texttt{Count Adjustment}, \texttt{Stock In}), and intake source badge (\texttt{Donated}).
+    \item \textbf{Before-and-After Balance Snapshots:} Displays exact arithmetic transitions (e.g., \texttt{27.5 -> 12.5 liters (-15)} for Cooking Oil and \texttt{106 -> 96 packs (+/-10)} for Fresh Milk UHT) alongside operational notes.
+    \item \textbf{Search and Type Filtering:} Auditors filter the global feed by item name, SKU, staff member, or transaction type while a \texttt{Read-Only} badge confirms zero write privileges.
+\end{itemize}
+
+\subsubsection{Scenario 4: Store Manager --- Live Catalog and Low-Stock Triage}
+
+Figure~\ref{fig:ui_manager_catalog} depicts the \texttt{STORE\_MANAGER} workstation displaying live stock balances across four categories (\textit{Foods}, \textit{Hygiene \& Baby Care}, \textit{Household \& Kitchen}, and \textit{Stationery}).
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.92\textwidth]{figures/screenshots/store_manager_catalog.png}}
+\caption{Scenario 4 --- Store Manager Inventory Control Dashboard and Low-Stock Badges (\texttt{STORE\_MANAGER})}
+\label{fig:ui_manager_catalog}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Operational Action Toolbar:} Top controls provide direct access to \textbf{Scan Barcode}, \textbf{Refresh}, and \textbf{New Item}, while interactive KPI cards highlight \texttt{5} low-stock alerts and \texttt{0} pending offline entries.
+    \item \textbf{Urgency-Coded Stock Status:} Automatically distinguishes \texttt{Healthy} items (\textit{Dry Beans}, \textit{Fresh Milk UHT}), \texttt{Low} items (\textit{Cooking Oil} at 12.5 liters, \textit{Diapers} at 8 packs), and \texttt{Out} items (\textit{Colgate Herbal Toothpaste} at 0 pcs).
+    \item \textbf{Per-Row Action Controls:} Each SKU row displays its uppercase code, barcode (\texttt{BC: 890123...}), reorder threshold, and direct launchers for \textbf{+ Add Stock}, \textbf{Count}, and metadata \textbf{Edit}.
+\end{itemize}
+
+\subsubsection{Scenario 5: Store Manager --- Recording Donated Stock Intake (\texttt{STOCK\_IN})}
+
+Figure~\ref{fig:ui_stock_in} captures the \textbf{Add Stock} modal during intake of a donated delivery of \textit{Diapers (Pampers Packs)}, demonstrating MukisaIMS's dual-source intake tracking and live balance preview.
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.92\textwidth]{figures/screenshots/store_manager_stock_in_modal.png}}
+\caption{Scenario 5 --- Recording Incoming Donated Stock (\texttt{STOCK\_IN} Modal with Live Intake Preview)}
+\label{fig:ui_stock_in}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Live Before/After Preview:} Displays \texttt{Current Stock: 8 packs} beside \texttt{After Intake: 28 packs} before the Store Manager confirms the entry.
+    \item \textbf{Explicit Stock Source Tagging:} The \textbf{Stock Source} selector distinguishes \texttt{Donated} supplies from \texttt{Purchased} stock, directly replacing the legacy separate Excel tabs.
+    \item \textbf{Reference Traceability:} Captures donor delivery or supplier invoice numbers (e.g., \texttt{Donations in Kind - Mukisa Friends Partner Delivery \#DK-108}) permanently on the ledger row.
+\end{itemize}
+
+\subsubsection{Scenario 6: Store Manager --- Verified Physical Shelf Count (\texttt{ADJUSTMENT})}
+
+Figure~\ref{fig:ui_recount} demonstrates a monthly shelf verification where physical inspection of \textit{Powder Milk (Latto 900g)} identifies two damaged tins that must be written down cleanly.
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.92\textwidth]{figures/screenshots/store_manager_recount_modal.png}}
+\caption{Scenario 6 --- Verified Physical Shelf Count Reconciliation (\texttt{ADJUSTMENT} Modal)}
+\label{fig:ui_recount}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Automatic Variance Computation:} Compares \texttt{System Balance: 18 pcs} against the entered \texttt{Verified Physical Count: 16} and highlights the calculated variance (\texttt{-2 pcs}) in real time.
+    \item \textbf{Mandatory Audit Explanation:} Requires a clear justification (\texttt{Monthly shelf verification - 2 dented tins removed from issue shelf}) so shrinkage or damage is fully documented for executive review.
+    \item \textbf{Atomic Ledger Persistence:} Submitting updates \texttt{items.current\_stock} to 16 and appends an immutable \texttt{ADJUSTMENT} event without altering prior history.
+\end{itemize}
+
+\subsubsection{Scenario 7: Requestor --- Multi-Item Take-Out Cart and Live Balance Impact}
+
+Figure~\ref{fig:ui_requestor_cart} shows a departmental requestor (\textit{Sarah Nalwoga}) preparing a morning supply withdrawal across three items with fractional and whole-unit quantities.
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.92\textwidth]{figures/screenshots/requestor_takeout_cart.png}}
+\caption{Scenario 7 --- Requestor Catalog Lookup and Persistent Multi-Item Take-Out Cart (\texttt{REQUESTOR})}
+\label{fig:ui_requestor_cart}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Live Availability Guardrails:} Out-of-stock items (\textit{Colgate Herbal Toothpaste}) display disabled \textbf{Out of Stock} buttons, while selected items highlight inline \texttt{After take-out} balance projections (e.g., \texttt{12.5 -> 10 liters} for Cooking Oil).
+    \item \textbf{Persistent Sticky Cart:} The right-hand cart displays \texttt{Draft saved} (backed by \texttt{localStorage}), amber warnings for balances dropping below reorder level, and a shared destination note (\texttt{Children's Home Kitchen \& Nursery Morning Issue}).
+    \item \textbf{Single-Click Batch Submission:} Clicking \textbf{Confirm Take-Out (3)} dispatches three atomic \texttt{STOCK\_OUT} transactions, each protected by its own UUIDv4 idempotency key.
+\end{itemize}
+
+\subsubsection{Scenario 8: Offline Operation and Concurrent Stock Conflict Resolution}
+
+Figure~\ref{fig:ui_sync_queue} captures MukisaIMS operating under a simulated store Wi-Fi outage after a concurrent withdrawal by another colleague depleted \textit{Diapers (Pampers Packs)} from 8 packs down to 3 packs before reconnection.
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.92\textwidth]{figures/screenshots/offline_sync_queue.png}}
+\caption{Scenario 8 --- Offline Mode Queuing and Concurrent Stock Conflict Banner (\texttt{Sync Queue})}
+\label{fig:ui_sync_queue}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Uninterrupted Offline Capture:} Top status pill displays \texttt{Offline | 1 queued} while the green confirmation banner verifies \textit{Dry Beans (Nambale)} (\texttt{-5 kg, 54 -> 49 kg remaining}) was saved locally in IndexedDB for automatic upload.
+    \item \textbf{Exact Server Conflict Diagnostics:} The rejected entry for \textit{Diapers (Pampers Packs)} displays the exact PostgreSQL-enforced validation error: \texttt{Insufficient stock for Diapers (Pampers Packs) (HYG-PAMPERS-PK): requested 8 packs, only 3 packs available}.
+    \item \textbf{Isolated Recovery Workflow:} Valid offline transactions sync normally without being blocked by the conflict, while \textbf{Clear Failed (1)}, \textbf{Sync Now}, and per-entry \textbf{Discard} (with Undo) let staff resolve stale entries cleanly.
+\end{itemize}
+
+\section{System Architecture and Technical Design}
+
+\subsection{Technology Stack}
+
+Table~\ref{tab:tech_stack} lists every architectural layer, concrete package, declared major version from \texttt{frontend/package.json} and \texttt{backend/requirements.txt}, and engineering rationale.
+
+\begin{longtable}{p{2.9cm} p{3.3cm} p{2.5cm} p{5.5cm}}
+\caption{MukisaIMS v2.0.0 Technology Stack}
+\label{tab:tech_stack} \\
+\toprule
+\textbf{Layer} & \textbf{Technology} & \textbf{Major Version} & \textbf{Purpose and Rationale} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Layer} & \textbf{Technology} & \textbf{Major Version} & \textbf{Purpose and Rationale} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Frontend UI & React and React DOM & 19.x (\texttt{\textasciicircum{}19.0.0}) & Component-based SPA rendering role-specific dashboards and accessible modals. \\
+Frontend Language & TypeScript (strict) & 5.7.x (\texttt{\textasciicircum{}5.7.2}) & Static type safety paired with \texttt{openapi-typescript} 7.4.x generated API schema types. \\
+Build Tooling & Vite and React Plugin & 6.0.x / 4.3.x & Fast ESM development server and content-hashed production bundles (\texttt{sourcemap: false}). \\
+Styling and Icons & Tailwind CSS, CVA, Lucide & 4.0.x / 0.7.x / 0.469.x & Utility-first dark theme styling with lightweight custom accessible UI primitives. \\
+Server State & TanStack Query & 5.62.x & Request caching (15s stale time), mutation invalidation, and loading/error management. \\
+Offline and PWA & Dexie.js, Workbox, vite-plugin-pwa & 4.0.x / 7.4.x / 0.21.x & IndexedDB outbox/cache (\texttt{InventoryPWA\_v2}), custom \texttt{injectManifest} Service Worker, and Background Sync. \\
+Barcode Scanning & Native \texttt{BarcodeDetector} + \texttt{zxing-wasm} & 2.2.x & Hardware-accelerated browser scanning with lazy-loaded WebAssembly fallback. \\
+Backend API & FastAPI and Uvicorn & 0.115+ / 0.30+ & Async REST API with Pydantic v2 validation and auto-generated OpenAPI 3 documentation. \\
+Backend Runtime & Python & 3.12 & Modern async Python runtime (\texttt{python:3.12-slim} container baseline). \\
+ORM and Drivers & SQLAlchemy Async, \texttt{asyncpg}, \texttt{psycopg}, \texttt{aiosqlite} & 2.0+ / 0.30+ / 3.2+ / 0.20+ & Async runtime queries (\texttt{asyncpg} on Postgres, \texttt{aiosqlite} in tests) and sync Alembic DDL (\texttt{psycopg}). \\
+Database Engine & PostgreSQL & 16 & ACID transactions, \texttt{SELECT FOR UPDATE} row locking, \texttt{Numeric(18,3)}, native enums, and PL/pgSQL immutability trigger. \\
+Schema Migrations & Alembic & 1.13+ & Versioned DDL evolution (8 preserved migrations to head \texttt{9c2d5e1f8b30}). \\
+Auth and Config & \texttt{pwdlib[argon2]}, \texttt{python-jose}, \texttt{pydantic-settings} & 0.2+ / 3.3+ / 2.5+ & Argon2id password hashing, HS256 JWT signing, and strict typed environment configuration. \\
+Web / Reverse Proxy & Caddy (EC2), Nginx (Docker), Vercel Edge & Nginx 1.27-alpine & TLS termination, SPA routing, PWA no-cache rules, security headers, and \texttt{/api/*} proxying. \\
+Automated Testing & \texttt{pytest}, \texttt{pytest-asyncio}, \texttt{httpx} & 8.0+ / 0.24+ / 0.27+ & In-process async ASGI testing for RBAC, concurrency, idempotency, CLI, and migrations. \\
+\end{longtable}
+
+\subsection{System Architecture}
+
+Figure~\ref{fig:architecture} illustrates the multi-tier runtime architecture of MukisaIMS across client PWA caching, reverse proxy routing, FastAPI application services, PostgreSQL persistence, and external browser/certificate integrations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figures/diagrams/architecture.pdf}
+\caption{MukisaIMS Multi-Tier System Architecture Diagram}
+\label{fig:architecture}
+\end{figure}
+
+Staff interact with MukisaIMS through a browser or installed mobile app that maintains a local offline cache of store items and pending entries. All network traffic flows through a secure web gateway to the Python application server, which verifies user roles, locks item rows to compute accurate balances, and writes permanent records into PostgreSQL.
+
+\subsection{Data Model Summary}
+
+MukisaIMS v2.0.0 uses a compact, normalized \textbf{3-table relational schema} (plus Alembic's \texttt{alembic\_version} table) so that live balances and historical audit rows remain strictly consistent. The complete Entity-Relationship Diagram (ERD) is provided in Appendix~A (Figure~\ref{fig:erd}).
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{\texttt{users}:} Stores authenticated staff accounts. Key attributes: \texttt{id} (UUIDv4 \texttt{String(36)} PK), \texttt{full\_name} (\texttt{String(200)}), \texttt{email} (\texttt{String(320)}, unique indexed), \texttt{hashed\_password} (\texttt{String(512)}, Argon2id), \texttt{role} (native enum \texttt{user\_role}: \texttt{ADMIN}, \texttt{STORE\_MANAGER}, \texttt{REQUESTOR}), \texttt{is\_active} (boolean, default \texttt{true}), and \texttt{created\_at} (\texttt{TIMESTAMPTZ} UTC). One user relates to zero or many \texttt{stock\_transactions}.
+    \item \textbf{\texttt{items}:} Stores the single-location SKU catalog and authoritative balance. Key attributes: \texttt{id} (UUIDv4 \texttt{String(36)} PK), \texttt{sku} (\texttt{String(80)}, unique indexed, uppercase), \texttt{barcode} (\texttt{String(128)}, nullable unique indexed), \texttt{name} (\texttt{String(240)}), \texttt{category} (\texttt{String(120)}, indexed, default \texttt{General}), \texttt{unit} (\texttt{String(32)}, default \texttt{pcs}), \texttt{current\_stock} (\texttt{Numeric(18,3)}, default \texttt{0}, \texttt{CHECK >= 0}), \texttt{reorder\_level} (\texttt{Integer}, default \texttt{5}, \texttt{CHECK >= 0}), and \texttt{updated\_at} (\texttt{TIMESTAMPTZ} UTC). One item relates to zero or many \texttt{stock\_transactions}.
+    \item \textbf{\texttt{stock\_transactions}:} Immutable, append-only audit ledger. Key attributes: \texttt{id} (UUIDv4 \texttt{String(36)} PK), \texttt{idempotency\_key} (UUIDv4 \texttt{String(36)}, unique), \texttt{item\_id} (FK to \texttt{items.id}, \texttt{ON DELETE RESTRICT}), \texttt{user\_id} (FK to \texttt{users.id}, \texttt{ON DELETE RESTRICT}), \texttt{transaction\_type} (native enum: \texttt{STOCK\_IN}, \texttt{STOCK\_OUT}, \texttt{ADJUSTMENT}), \texttt{stock\_source} (nullable native enum: \texttt{purchased}, \texttt{donated}), \texttt{quantity} (\texttt{Numeric(18,3)}, \texttt{CHECK > 0}), \texttt{previous\_stock} (\texttt{Numeric(18,3)}, \texttt{CHECK >= 0}), \texttt{remaining\_stock} (\texttt{Numeric(18,3)}, \texttt{CHECK >= 0}), \texttt{notes} (\texttt{Text}, nullable), and \texttt{created\_at} (\texttt{TIMESTAMPTZ} UTC, indexed).
+\end{itemize}
+
+Two composite indexes---\texttt{ix\_stock\_transactions\_item\_created (item\_id, created\_at)} and \texttt{ix\_stock\_transactions\_user\_created (user\_id, created\_at)}---optimize chronological history lookups. In PostgreSQL, Alembic migration \texttt{6b4f9c2e8a10} (preserved through head \texttt{9c2d5e1f8b30}) installs the PL/pgSQL trigger \texttt{reject\_stock\_audit\_mutation} (\texttt{BEFORE UPDATE OR DELETE OR TRUNCATE ON stock\_transactions FOR EACH STATEMENT}), blocking any modification or erasure of historical ledger rows at the database engine level.
+
+\subsection{Complete REST API Surface}
+
+Table~\ref{tab:api_surface} summarizes all exposed FastAPI routes, role guards, and expected HTTP status semantics.
+
+\begin{longtable}{p{1.6cm} p{4.2cm} p{2.7cm} p{5.7cm}}
+\caption{MukisaIMS REST API Endpoints (\texttt{/api/v1} and Health Probes)}
+\label{tab:api_surface} \\
+\toprule
+\textbf{Method} & \textbf{Endpoint} & \textbf{Allowed Roles} & \textbf{Status Codes and Behavior} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Method} & \textbf{Endpoint} & \textbf{Allowed Roles} & \textbf{Status Codes and Behavior} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{POST} & \texttt{/api/v1/auth/login} & Public (Rate-Limited) & 200 (JWT + \texttt{UserRead}); 401 invalid/inactive; 429 rate limit exceeded. \\
+\texttt{GET} & \texttt{/api/v1/auth/me} & Any Authenticated & 200 (\texttt{UserRead} reloaded live from DB); 401 invalid or deactivated. \\
+\texttt{GET} & \texttt{/api/v1/users} & \texttt{ADMIN} & 200 (\texttt{list[UserRead]}, \texttt{limit} 1--500 default 100, \texttt{offset} $\ge 0$). \\
+\texttt{POST} & \texttt{/api/v1/users} & \texttt{ADMIN} & 201 (\texttt{UserRead}); 409 duplicate email. \\
+\texttt{PATCH} & \texttt{/api/v1/users/\{user\_id\}} & \texttt{ADMIN} & 200 (\texttt{UserRead}); 400 self-demote/self-deactivate; 404 not found. \\
+\texttt{DELETE} & \texttt{/api/v1/users/\{user\_id\}} & \texttt{ADMIN} & 204 No Content; 400 self-delete; 409 user has ledger rows; 404 not found. \\
+\texttt{GET} & \texttt{/api/v1/items} & Any Authenticated & 200 (\texttt{list[ItemRead]}); filters: \texttt{q}, \texttt{category}, \texttt{low\_stock\_only}, \texttt{updated\_since}, \texttt{limit} (1--500). \\
+\texttt{GET} & \texttt{/api/v1/items/lookup/\{code\}} & Any Authenticated & 200 (\texttt{ItemRead} by barcode or case-insensitive SKU); 404 not found. \\
+\texttt{GET} & \texttt{/api/v1/items/\{item\_id\}} & Any Authenticated & 200 (\texttt{ItemRead}); 404 not found. \\
+\texttt{POST} & \texttt{/api/v1/items} & \texttt{STORE\_MANAGER} & 201 (\texttt{ItemRead}, \texttt{current\_stock = 0}); 409 duplicate SKU or barcode. \\
+\texttt{PATCH} & \texttt{/api/v1/items/\{item\_id\}} & \texttt{STORE\_MANAGER} & 200 (\texttt{ItemRead}); 404 not found; 409 SKU/barcode conflict. \\
+\texttt{POST} & \texttt{/api/v1/transactions} & \texttt{STORE\_MANAGER}, \texttt{REQUESTOR} & 201 (new) or 200 (idempotent replay); 400 overdraw or zero-delta; 403 wrong role; 404 item missing. \\
+\texttt{POST} & \texttt{/api/v1/transactions/sync} & \texttt{STORE\_MANAGER}, \texttt{REQUESTOR} & 200 (\texttt{TransactionSyncResponse}, 1--200 items, per-item \texttt{created}/\texttt{replayed}/\texttt{rejected}). \\
+\texttt{GET} & \texttt{/api/v1/transactions} & Any Authenticated & 200 (\texttt{list[TransactionRead]}, \texttt{limit} 1--500); \texttt{REQUESTOR} forced to own \texttt{user\_id}. \\
+\texttt{GET} & \texttt{/api/v1/audit/summary} & \texttt{ADMIN} & 200 (\texttt{AuditSummaryRead}: user, role, catalog, low-stock, unit, and ledger totals). \\
+\texttt{GET} & \texttt{/health} & Public & 200 \texttt{\{"status":"ok"\}} liveness probe (no database query). \\
+\texttt{GET} & \texttt{/ready} & Public & 200 after \texttt{SELECT 1}; 503 Service Unavailable if database unreachable. \\
+\end{longtable}
+
+\subsection{External Integrations}
+
+MukisaIMS v2.0.0 is architected with minimal external runtime dependencies. Table~\ref{tab:external_integrations} documents all external services and browser APIs used in operation.
+
+\begin{table}[H]
+\centering
+\caption{External Integrations and Failure Fallback Behavior}
+\label{tab:external_integrations}
+\begin{tabularx}{\textwidth}{p{3.0cm} p{3.1cm} X X}
+\toprule
+\textbf{Service / Integration} & \textbf{Protocol / Auth} & \textbf{Purpose} & \textbf{Failure Fallback} \\
+\midrule
+PostgreSQL 16 (Self-Hosted or Neon Postgres) & PostgreSQL wire protocol over TCP/TLS (\texttt{asyncpg} runtime, \texttt{psycopg} migrations); credentials via \texttt{DATABASE\_URL} & Authoritative persistence for users, catalog items, and immutable stock ledger. & \texttt{/ready} returns HTTP 503; API endpoints fail with HTTP 500; offline PWA continues queuing movements locally in IndexedDB until database service recovers. \\
+Let's Encrypt ACME CA (EC2 Caddy Topology) & Outbound HTTPS / ACME HTTP-01 or TLS-ALPN-01 challenge & Automated issuance and renewal of production TLS certificates. & Caddy retries automatically prior to expiry; prolonged port 80/443 or DNS failure degrades HTTPS, blocking PWA service worker updates and camera scanning until restored. \\
+Device Camera Hardware (\texttt{getUserMedia}) & Browser MediaDevices Web API (HTTPS secure context and user grant) & Live rear-camera stream for barcode/QR scanning via \texttt{BarcodeDetector} or \texttt{zxing-wasm}. & Displays an inline error alert inside \texttt{BarcodeScannerModal}; staff dismiss the scanner and locate items manually by SKU or name search. \\
+Browser Storage and Service Worker APIs & Local IndexedDB, Cache Storage, Background Sync API & Offline App Shell caching, local catalog lookup, and queued transaction replay. & If denied (e.g., private browsing mode), MukisaIMS functions normally while online while offline resilience degrades to active session lifetime. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Security, Access, and Data Governance}
+
+\subsection{Authentication and Authorization}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Password Policy and Hashing:} Passwords must be 8--128 characters long and are hashed using \textbf{Argon2id} via \texttt{pwdlib} (\texttt{PasswordHash.recommended()}). Plaintext passwords are never persisted or written to logs.
+    \item \textbf{JWT Session Management:} Successful logins issue an HS256-signed JWT containing \texttt{sub} (user UUID), \texttt{role}, \texttt{iat}, \texttt{exp} (default 60 minutes via \texttt{ACCESS\_TOKEN\_MINUTES}), and unique \texttt{jti} (UUIDv4), signed using \texttt{JWT\_SECRET} (enforced minimum length of 32 characters at startup).
+    \item \textbf{Immediate Revocation and Live Role Enforcement:} Every protected endpoint executes \texttt{dependencies.current\_user()}, decoding \texttt{sub} and fetching the live \texttt{User} row from PostgreSQL. Account deactivations (\texttt{is\_active = False}) and role reassignments take effect immediately without waiting for token expiration.
+    \item \textbf{Anti-Enumeration and Brute-Force Protection:} Unknown emails, wrong passwords, and inactive accounts return the identical HTTP 401 message (``Invalid email or password''). A thread-safe sliding-window limiter (\texttt{security.check\_login\_rate\_limit}) throttles attempts per \texttt{<client\_ip>:<email>} key (default 15 requests per 60 seconds, returning HTTP 429) without penalizing unrelated staff sharing an office NAT IP.
+    \item \textbf{Zero Shipped Default Accounts:} Alembic migration \texttt{9c2d5e1f8b30} removes legacy demo accounts (\texttt{admin@example.org}, \texttt{manager@example.org}, \texttt{requestor@example.org}); operators must bootstrap the initial administrator explicitly through \texttt{python -m app.cli create-superuser}.
+    \item \textbf{Single Sign-On (SSO):} Not implemented in v2.0.0. \textbf{[TO BE CONFIRMED: Confirm whether Microsoft Entra ID or Google Workspace SSO is required in Roadmap Phase 3.]}
+\end{itemize}
+
+\subsection{Data Protection}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Encryption in Transit:} Production HTTPS is enforced via Caddy (with Let's Encrypt and \texttt{Strict-Transport-Security: max-age=31536000; includeSubDomains}) or Vercel Edge HTTPS. Backend configuration (\texttt{config.py}) automatically normalizes PostgreSQL \texttt{sslmode} parameters to \texttt{ssl} for \texttt{asyncpg} encrypted database links.
+    \item \textbf{Encryption at Rest:} Provided by the underlying storage layer (e.g., AWS EBS volume encryption or Neon managed storage encryption). \textbf{[TO BE CONFIRMED: Confirm disk and database encryption-at-rest is enabled in the live hosting environment.]}
+    \item \textbf{Input Validation and SQL Injection Prevention:} All request bodies and query parameters undergo strict Pydantic v2 validation (\texttt{schemas.py}). All queries execute through parameterized SQLAlchemy 2.0 ORM expressions with zero raw string-interpolated SQL.
+    \item \textbf{HTTP Security Headers and Asset Hardening:} FastAPI middleware, \texttt{Caddyfile}, \texttt{nginx.conf}, and \texttt{vercel.json} consistently set \texttt{X-Content-Type-Options: nosniff}, \texttt{Referrer-Policy: strict-origin-when-cross-origin}, and \texttt{X-Frame-Options: SAMEORIGIN}. Hidden dotfiles (e.g., \texttt{.env}, \texttt{.git}) and JavaScript source maps (\texttt{*.map}, also disabled at build time via \texttt{sourcemap: false}) return HTTP 404. Static file fallback verifies \texttt{candidate.is\_relative\_to(dist\_root)} to prevent path traversal, and CORS origins are strictly allow-listed via \texttt{CORS\_ORIGINS}.
+    \item \textbf{Cross-Site Scripting (XSS) Hygiene:} React escapes rendered text by default and the codebase contains zero \texttt{dangerouslySetInnerHTML} calls. Because JWTs are stored in \texttt{localStorage} to support offline PWA startup, adding a strict \texttt{Content-Security-Policy} (CSP) header is prioritized in Section~9.
+\end{itemize}
+
+\subsection{Auditability and Logging}
+
+Table~\ref{tab:audit_logging} summarizes tracked events, captured metadata, storage locations, and retention expectations.
+
+\begin{table}[H]
+\centering
+\caption{Auditability, Event Tracking, and Log Retention Summary}
+\label{tab:audit_logging}
+\begin{tabularx}{\textwidth}{p{2.9cm} X p{3.1cm} p{2.9cm}}
+\toprule
+\textbf{Event Category} & \textbf{Tracked Metadata (Who / What / When)} & \textbf{Storage Location} & \textbf{Retention} \\
+\midrule
+Stock Ledger Events (\texttt{STOCK\_IN}, \texttt{STOCK\_OUT}, \texttt{ADJUSTMENT}) & \texttt{id}, \texttt{idempotency\_key}, actor (\texttt{user\_id}, name, email, role), item (\texttt{item\_id}, SKU, name, unit), type, \texttt{stock\_source}, \texttt{quantity}, \texttt{previous\_stock}, \texttt{remaining\_stock}, \texttt{notes}, UTC \texttt{created\_at}. & PostgreSQL \texttt{stock\_transactions} table (protected by \texttt{reject\_stock\_audit\_}\newline\texttt{mutation} trigger). & Permanent / Indefinite \textbf{[TO BE CONFIRMED: Org archival policy]} \\
+User Account Lifecycle & \texttt{id}, \texttt{full\_name}, \texttt{email}, \texttt{role}, \texttt{is\_active}, UTC \texttt{created\_at}. & PostgreSQL \texttt{users} table (\texttt{ON DELETE RESTRICT} if ledger rows exist). & Permanent for users with ledger history; unused accounts deletable by \texttt{ADMIN}. \\
+Catalog Metadata & \texttt{id}, \texttt{sku}, \texttt{barcode}, \texttt{name}, \texttt{category}, \texttt{unit}, \texttt{current\_stock}, \texttt{reorder\_level}, UTC \texttt{updated\_at}. & PostgreSQL \texttt{items} table (prior metadata versions are not historized). & Permanent while item exists. \\
+HTTP Access and Proxy Logs & Client IP, timestamp, HTTP method, path, status code, latency. & EC2 Caddy: \texttt{/var/log/caddy/inventory.log} (10 MiB roll, keep 5); Docker: stdout; Vercel: Runtime Logs. & Caddy: 5 rotated files ($\approx$50 MiB); Docker/Vercel: \textbf{[TO BE CONFIRMED: Log retention]} \\
+Application and Auth Logs & Uvicorn ASGI access logs, unhandled exceptions, Alembic migration output (failed logins and admin edits are not written to a separate DB audit table in v2.0.0). & Host \texttt{journald}, Docker container stdout/stderr, or Vercel platform logs. & \textbf{[TO BE CONFIRMED: Host/cloud log retention period]} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Backup and Recovery Strategy}
+
+While the repository defines persistent PostgreSQL storage (\texttt{pgdata}) and reproducible Alembic migrations, automated backups operate at the infrastructure layer and must be verified in production. Table~\ref{tab:backup_recovery} details the backup and recovery matrix.
+
+{\small
+\begin{longtable}{p{2.0cm} p{2.1cm} p{1.9cm} p{2.1cm} p{1.9cm} p{3.5cm}}
+\caption{Backup and Disaster Recovery Strategy}
+\label{tab:backup_recovery} \\
+\toprule
+\textbf{Asset} & \textbf{Backup Method} & \textbf{Schedule} & \textbf{Storage Location} & \textbf{Retention} & \textbf{Recovery Steps / RPO \& RTO} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Asset} & \textbf{Backup Method} & \textbf{Schedule} & \textbf{Storage Location} & \textbf{Retention} & \textbf{Recovery Steps / RPO \& RTO} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+PostgreSQL 16 (\texttt{inventory\_db}) & Automated \texttt{pg\_dump} custom-format archive or managed PITR snapshots. & \textbf{[TO BE CONFIRMED: Daily 02:00 UTC + WAL/PITR]} & \textbf{[TO BE CONFIRMED: Encrypted off-site S3 / Neon]} & \textbf{[TO BE CONFIRMED: 30 daily, 12 monthly]} & Provision clean Postgres 16; run \texttt{pg\_restore} or PITR branch restore; verify \texttt{alembic current} equals \texttt{9c2d5e1f8b30} and \texttt{GET /ready} returns 200. \textbf{[TO BE CONFIRMED: Target RPO/RTO]} \\
+\midrule
+Application Codebase & Git version control push to remote repository. & Every commit / release tag. & GitHub (\texttt{CUSTOMIZE-137 / Inventory-Management-System}) & Full Git commit history. & Clone release tag, install Python/Node dependencies or rebuild Docker images, inject secrets, restart service. \\
+\midrule
+Secrets and \texttt{.env} Config & Encrypted vault entry export/versioning. & On every secret rotation or config update. & \textbf{[TO BE CONFIRMED: Organization password vault / secrets manager]} & Current + prior rotation version. & Re-inject \texttt{DATABASE\_URL}, \texttt{JWT\_SECRET}, and \texttt{ACCESS\_TOKEN\_MINUTES} into host environment or Vercel settings; restart backend. \\
+\midrule
+Offline Device Outboxes & Ephemeral client-side IndexedDB (\texttt{InventoryPWA\_v2}). & Continuous on offline submit. & Staff browser local storage (with persistent storage grant). & Cleared automatically per entry after server sync. & No manual restore required; when server recovers, devices auto-sync pending entries idempotently without duplicates. \\
+\end{longtable}
+}
+
+\section{Deployment, Operations, and Maintenance}
+
+\subsection{Hosting and Infrastructure Overview}
+
+The MukisaIMS repository includes production-ready deployment configurations for \textbf{three topologies}. \textbf{[TO BE CONFIRMED: Confirm which single topology is active for Mukisa Foundation production, the live HTTPS domain replacing \texttt{inventory.example.com}, and DNS ownership.]}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Topology A --- AWS EC2 Single-Host with Caddy (\texttt{Caddyfile}):} Caddy terminates HTTPS on ports 80/443 with automatic Let's Encrypt certificate provisioning and renewal, applies \texttt{zstd}/\texttt{gzip} compression, serves built static Vite assets from \texttt{/var/www/inventory-management-system/frontend/dist}, enforces \texttt{no-cache, no-store, must-revalidate} on \texttt{/sw.js}, \texttt{/registerSW.js}, \texttt{/manifest.webmanifest}, and \texttt{/index.html}, caches \texttt{/assets/*} immutably for 1 year, and reverse-proxies \texttt{/api}, \texttt{/api/*}, \texttt{/health}, and \texttt{/ready} to Uvicorn bound to \texttt{127.0.0.1:8001} (avoiding port 8000 used by another co-hosted service on the instance). Public OpenAPI \texttt{/docs} exposure is disabled by default in \texttt{Caddyfile}.
+    \item \textbf{Topology B --- Containerized Docker Compose (\texttt{docker-compose.yml}):} Orchestrates three containers: \texttt{db} (\texttt{postgres:16-alpine} with persistent volume \texttt{pgdata} and 5-second \texttt{pg\_isready} healthchecks), \texttt{backend} (\texttt{python:3.12-slim} executing \texttt{alembic upgrade head} followed by Uvicorn on port 8000 once \texttt{db} is healthy), and \texttt{nginx} (\texttt{nginx:1.27-alpine} built multi-stage with \texttt{node:22-alpine}, serving the PWA on port 80 and proxying API routes to \texttt{http://backend:8000}). Production use requires placing an external TLS-terminating proxy or load balancer in front of Nginx to satisfy HTTPS requirements for PWA installation and camera scanning.
+    \item \textbf{Topology C --- Vercel Full-Stack with Neon Serverless Postgres (\texttt{vercel.json}):} Deploys \texttt{frontend/} (Vite) and \texttt{backend/} (FastAPI \texttt{app.main:app}) under a single same-origin Vercel project with identical security and PWA no-cache headers. Backend code (\texttt{db.py}) automatically detects \texttt{VERCEL} environment variables or Neon's \texttt{-pooler.} hostname, switching to SQLAlchemy \texttt{NullPool} with \texttt{statement\_cache\_size=0} for PgBouncer compatibility while routing Alembic DDL migrations through \texttt{DATABASE\_URL\_UNPOOLED}.
+\end{enumerate}
+
+\subsection{Routine Maintenance Schedule}
+
+Table~\ref{tab:maintenance_schedule} defines recurring operational duties required to keep MukisaIMS secure, backed up, and reconciled with physical store shelves.
+
+\begin{table}[H]
+\centering
+\caption{Routine Maintenance and Governance Schedule}
+\label{tab:maintenance_schedule}
+\begin{tabularx}{\textwidth}{p{2.3cm} p{3.2cm} p{2.9cm} X}
+\toprule
+\textbf{Frequency} & \textbf{Maintenance Task} & \textbf{Responsible Role} & \textbf{Verification Check} \\
+\midrule
+Weekly & Verify automated PostgreSQL backups and server disk space. & \textbf{[TO BE CONFIRMED: Internal IT]} & Confirm latest backup archive exists, is non-zero in size, and host disk usage remains below 80\%. \\
+Monthly & Audit active user accounts and offboard departed staff. & System Administrator (\texttt{ADMIN}) & Deactivate accounts of departed staff in the Administration Console and verify least-privilege role assignments. \\
+Monthly / Quarterly & Physical shelf stock count reconciliation. & Store Manager (\texttt{STORE\_MANAGER}) & Complete physical counts and record \texttt{ADJUSTMENT} entries with clear audit notes for any variances. \textbf{[TO BE CONFIRMED: Org count cadence]} \\
+Monthly / As Needed & OS, container, Python, and npm security patching. & \textbf{[TO BE CONFIRMED: Internal IT / Developer]} & Run \texttt{python -m pytest -v} and \texttt{npm run build} prior to deploying patched dependencies. \\
+Quarterly & Database restore drill into a disposable PostgreSQL instance. & \textbf{[TO BE CONFIRMED: Internal IT]} & Restore latest production dump, verify \texttt{alembic current} matches \texttt{9c2d5e1f8b30}, and confirm ledger row counts match production. \\
+Quarterly & TLS certificate expiry and proxy/application log health review. & \textbf{[TO BE CONFIRMED: Internal IT]} & Verify certificate validity exceeds 30 days and inspect logs for recurring HTTP 4xx/5xx anomalies. \\
+Annually (or on exposure) & Rotate \texttt{JWT\_SECRET} and PostgreSQL credentials. & \textbf{[TO BE CONFIRMED: Internal IT]} & Update secrets store, restart backend service, and verify clean user re-authentication. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Monitoring and Troubleshooting}
+
+\subsubsection{Health Probes, Logs, and Restart Commands}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Liveness Probe:} \texttt{GET /health} returns HTTP 200 \texttt{\{"status":"ok"\}} without querying the database.
+    \item \textbf{Readiness Probe:} \texttt{GET /ready} executes \texttt{SELECT 1} against PostgreSQL, returning HTTP 200 on success or HTTP 503 (\texttt{Database unavailable}) on failure.
+    \item \textbf{Log Locations:} EC2 Caddy writes rotated access logs to \texttt{/var/log/caddy/inventory.log}; EC2 backend logs are read via \texttt{journalctl -u <backend-unit> -n 100} \textbf{[TO BE CONFIRMED: Exact systemd unit name on EC2]}. Docker Compose logs use \texttt{docker compose logs -f backend nginx db}; Vercel logs reside in Vercel Dashboard $\rightarrow$ Project $\rightarrow$ Logs.
+    \item \textbf{Service Restarts:} EC2 uses \texttt{sudo systemctl restart <backend-unit> \&\& sudo systemctl reload caddy}; Docker uses \texttt{docker compose restart backend nginx}; Vercel uses Dashboard Redeploy or Git push.
+\end{itemize}
+
+\subsubsection{Common Symptoms and Resolution Playbook}
+
+Table~\ref{tab:troubleshooting} provides rapid diagnostic steps for common operational incidents.
+
+\begin{longtable}{p{3.4cm} p{4.4cm} p{6.4cm}}
+\caption{Monitoring and Operational Troubleshooting Matrix}
+\label{tab:troubleshooting} \\
+\toprule
+\textbf{Common Symptom} & \textbf{Diagnostic Command / Log Path} & \textbf{Resolution Steps} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Common Symptom} & \textbf{Diagnostic Command / Log Path} & \textbf{Resolution Steps} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+HTTP 503 (\texttt{Database unavailable}) on \texttt{/ready} or API 500 errors & Run \texttt{curl -i https://<domain>/ready}; inspect backend logs for \texttt{asyncpg} or \texttt{SQLAlchemyError}; test \texttt{pg\_isready}. & Start PostgreSQL service (\texttt{docker compose up -d db} or host service), verify \texttt{DATABASE\_URL} credentials and SSL parameters, then restart the backend. \\
+\midrule
+Camera barcode scanner fails to open & Inspect browser address bar for HTTPS padlock, verify site Camera permission, check if opened in an in-app browser (WhatsApp/Instagram). & Serve MukisaIMS exclusively over valid HTTPS, open the URL in system Safari or Chrome, and grant camera access permission. \\
+\midrule
+PWA does not update after a new frontend deployment & Inspect response headers for \texttt{/sw.js} and \texttt{/index.html} in browser DevTools Network tab. & Ensure \texttt{Cache-Control: no-cache, no-store, must-revalidate} is served by Caddy/Nginx/Vercel; reload once after the new service worker activates. \\
+\midrule
+Users receive HTTP 429 (\texttt{Too many login attempts}) & Inspect proxy and Uvicorn logs for repeated failed logins or missing client IP forwarding (\texttt{X-Real-IP}). & Wait 60 seconds for the sliding window to reset; reset forgotten passwords in Admin Console; confirm Uvicorn runs with \texttt{--proxy-headers} behind Caddy. \\
+\midrule
+Offline queue entry shows \texttt{Failed | Review} & Open the \textbf{Sync Queue} tab and inspect the red server error banner beneath the entry (see Figure~\ref{fig:ui_sync_queue}). & For insufficient stock (concurrent withdrawal): check live balance, click \textbf{Discard}, and submit a valid quantity. For expired JWT: sign back in and click \textbf{Sync Now}. \\
+\midrule
+Admin cannot delete a user (HTTP 409 Conflict) & Confirm API error message reporting linked immutable ledger rows (\texttt{ON DELETE RESTRICT}). & Expected governance safeguard. Use \textbf{Deactivate} instead to revoke login access immediately while preserving historical audit trails. \\
+\midrule
+Alembic migration fails against Neon pooled URL & Inspect Alembic output and verify \texttt{DATABASE\_URL} vs. \texttt{DATABASE\_URL\_UNPOOLED}. & Configure \texttt{DATABASE\_URL\_UNPOOLED} with the direct (non-pooler) PostgreSQL hostname and re-run \texttt{alembic upgrade head}. \\
+\midrule
+Blank screen or HTTP 503 (\texttt{Web interface unavailable}) & Verify \texttt{frontend/dist/index.html} exists on the host or inside the Nginx container image. & Build the frontend bundle (\texttt{cd frontend \&\& npm ci \&\& npm run build}) and verify the static root path in \texttt{Caddyfile} or container build. \\
+\end{longtable}
+
+\subsection{Credentials and Secrets Policy}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Zero Secrets in Version Control:} \texttt{.gitignore}, \texttt{.dockerignore}, and \texttt{.vercelignore} exclude all \texttt{.env} files, local SQLite databases, and virtual environments. Only the redacted template \texttt{backend/.env.example} is tracked in Git.
+    \item \textbf{Production Storage Locations:} On EC2 or self-hosted Linux servers, \texttt{backend/.env} must reside exclusively on disk with strict permissions (\texttt{chmod 600}, owned by the backend service user) \textbf{[TO BE CONFIRMED: Exact production \texttt{.env} path and OS service user]}. On Docker Compose, replace all placeholder passwords before deployment via host \texttt{.env} or Docker secrets. On Vercel, store values encrypted under Project Settings $\rightarrow$ Environment Variables scoped separately for Production and Preview.
+    \item \textbf{Cryptographic Minimums:} \texttt{JWT\_SECRET} must contain at least 32 cryptographically random characters (enforced at startup by Pydantic \texttt{Field(min\_length=32)}), generated via \texttt{python -c "import secrets; print(secrets.token\_hex(32))"}.
+    \item \textbf{Rotation and Break-Glass Custody:} Rotate \texttt{JWT\_SECRET} and PostgreSQL passwords at least annually and immediately whenever personnel with server access depart. Store break-glass \texttt{ADMIN} credentials and host CLI recovery steps in the organizational secrets vault \textbf{[TO BE CONFIRMED: Designated vault platform and break-glass custodians]}.
+\end{itemize}
+
+\section{Testing, Rollout, and Known Limitations}
+
+\subsection{Validation and UAT Summary}
+
+Table~\ref{tab:validation_uat} records verified automated test execution, live browser scenario validation, and remaining organizational sign-off checks.
+
+\begin{longtable}{p{2.9cm} p{4.9cm} p{2.4cm} p{4.0cm}}
+\caption{System Validation, Automated Testing, and UAT Summary}
+\label{tab:validation_uat} \\
+\toprule
+\textbf{Test Area} & \textbf{Scope and Verification Method} & \textbf{Status} & \textbf{Notes and Evidence} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Test Area} & \textbf{Scope and Verification Method} & \textbf{Status} & \textbf{Notes and Evidence} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Backend Integration, RBAC, and Concurrency (\texttt{pytest}) & 9 async tests in \texttt{backend/tests/}\newline\texttt{test\_inventory\_rbac\_and\_ledger.py}: \texttt{REQUESTOR} and \texttt{STORE\_MANAGER} RBAC blocks; \texttt{ADMIN} user lifecycle, immediate revocation, self-delete block, HTTP 409 ledger-user guard, and unused-user delete; \texttt{STOCK\_IN}/\texttt{STOCK\_OUT}/\texttt{ADJUSTMENT} math and HTTP 400 overdraw rejection; 6-way concurrent \texttt{STOCK\_OUT} non-negative safety; single and batch idempotent offline replay; full Alembic migration chain; legacy demo cleanup migration; CLI \texttt{create-superuser} validation. & \textbf{PASSED} (9/9 passed, 42.25s) & Executed 2026-12-01 on Python 3.12.10, \texttt{pytest 8.4.2}, \texttt{pytest-asyncio 1.5.0}. A \texttt{postgresql} marker is configured in \texttt{pytest.ini} for disposable Postgres runs. \\
+\midrule
+Frontend Production Bundle and Live UI Walkthrough & Verified compiled Vite + Workbox PWA bundle (\texttt{frontend/dist/index.html}, \texttt{sw.js}, \texttt{manifest.webmanifest}, hashed assets) and executed live headless Chromium verification across all 3 roles, modal workflows, offline queuing, and concurrent overdraw conflict rejection. & \textbf{PASSED} (8/8 UI scenarios verified) & Live screenshots captured directly from the running application on 2026-12-01 (Figures~\ref{fig:ui_login}--\ref{fig:ui_sync_queue}). \\
+\midrule
+Automated Frontend Unit / E2E Tests & React component tests or Playwright browser CI suite. & Not Implemented & Manual and scripted verification used for v2.0.0; Playwright + Vitest CI suite scheduled in Roadmap Phase 2. \\
+\midrule
+Lighthouse PWA Audit (Production HTTPS) & Chrome DevTools validation of Web Manifest, Service Worker activation, \texttt{app-shell-assets} caching, IndexedDB \texttt{InventoryPWA\_v2}, offline reload, and duplicate-free reconnect sync over production HTTPS. & Checklist Documented (\texttt{README.md}) \textbf{[TO BE CONFIRMED: Record production HTTPS Lighthouse scores]} & Must execute against the final production HTTPS domain on desktop and mobile browsers. \\
+\midrule
+Organizational UAT Sign-Off & End-to-end operational walkthrough with Mukisa Foundation Admin, Store Manager, and Requestor staff using real opening balances. & \textbf{[TO BE CONFIRMED: UAT tester names and formal sign-off date]} & Verify opening catalog balances match physical shelf counts before cutover. \\
+\end{longtable}
+
+\subsection{Known Limitations and Current Constraints}
+
+Leadership and IT maintainers should note the following explicit v2.0.0 system boundaries:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{No Built-In File Exports (CSV/Excel/PDF):} Staff cannot download catalog or ledger files directly from the UI in v2.0.0; reporting uses in-app views or authenticated REST API / database queries.
+    \item \textbf{No Automated External Notifications:} Low-stock thresholds are flagged inside the application only; automated email, SMS, or push notifications are not yet configured.
+    \item \textbf{Single-Location Stock Model:} Each SKU maintains one authoritative balance (\texttt{items.current\_stock}). Multi-store transfers, sub-warehouses, lot/batch numbers, and expiry dates are not supported in v2.0.0.
+    \item \textbf{Online Requirement for Catalog and User Administration:} Creating/editing catalog items and managing user accounts require live server connectivity so uniqueness and governance rules enforce immediately. Only stock movements (\texttt{STOCK\_IN}, \texttt{STOCK\_OUT}, \texttt{ADJUSTMENT}) execute offline.
+    \item \textbf{Fixed Client-Side Fetch Caps:} The frontend retrieves fixed recent slices (up to 500 items, 200 users, 250 admin audit rows, 150 manager ledger rows, 100 requestor history rows) without UI pagination. Organizations exceeding 500 SKUs or needing older UI history require server-side pagination and date-range filters (Roadmap Phase 1).
+    \item \textbf{In-Memory Login Rate Limiter:} Login attempt counters (\texttt{\_login\_attempts} in \texttt{backend/app/security.py}) reside in process memory. Across multi-worker Uvicorn processes or serverless Vercel instances, limits apply per instance rather than globally.
+    \item \textbf{JWT Persistence in \texttt{localStorage}:} Required for offline PWA startup without re-authenticating; reinforces the importance of strict XSS hygiene and deploying a Content-Security-Policy header.
+    \item \textbf{No Self-Service Password Changes:} Users cannot change their own password or request an email reset; an \texttt{ADMIN} must perform resets in the Administration Console.
+    \item \textbf{PostgreSQL 16 Mandatory for Production:} SQLite ignores \texttt{SELECT ... FOR UPDATE} (mitigated only inside a single Python process via \texttt{\_sqlite\_item\_locks}) and lacks the PostgreSQL \texttt{reject\_stock\_audit\_mutation} immutability trigger. SQLite must remain strictly for local development and tests.
+\end{enumerate}
+
+\subsection{Training and Handover Status}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Technical Handover Assets Delivered:} Repository includes \texttt{README.md} (local, Docker, Vercel, CLI, and Lighthouse procedures), deployment configurations (\texttt{Caddyfile}, \texttt{docker-compose.yml}, \texttt{frontend/nginx.conf}, \texttt{vercel.json}), Mermaid diagram sources, and live OpenAPI specifications (\texttt{/docs}, \texttt{/openapi.json}).
+    \item \textbf{Target User Groups:} Three operational cohorts require concise role-specific orientation: System Administrators (user lifecycle, deactivation vs. deletion, audit review), Store Managers (SKU registration, Purchased/Donated intake, physical count adjustments, barcode scanning), and Requestors (catalog lookup, barcode scanning, Take-Out Cart, Sync Queue conflict review).
+    \item \textbf{Companion User Guides and Training Completion:} \textbf{[TO BE CONFIRMED: Confirm completion status and storage links for role-specific Quick-Start User Guides, training session dates, and attendance sign-off.]}
+\end{itemize}
+
+\section{Recommendations and Future Roadmap}
+
+\subsection{Immediate Post-Deployment Next Steps}
+
+Complete the following operational checklist in sequence prior to declaring full organizational cutover:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Lock Production Topology and HTTPS Domain:} Finalize the production hosting stack (EC2 + Caddy, Docker Compose + TLS proxy, or Vercel + Neon), point the organization's DNS subdomain to it, and verify valid HTTPS certificates.
+    \item \textbf{Generate and Vault Production Secrets:} Replace all placeholder credentials, generate a unique 64-hex-character \texttt{JWT\_SECRET} and strong PostgreSQL password, and archive them in the organization's secrets vault.
+    \item \textbf{Execute Migrations and Bootstrap Primary Administrator:} Run \texttt{alembic upgrade head} against production PostgreSQL 16 and execute \texttt{python -m app.cli create-superuser} to provision the named primary \texttt{ADMIN} account.
+    \item \textbf{Provision Least-Privilege Staff Accounts:} Create named \texttt{STORE\_MANAGER} and \texttt{REQUESTOR} accounts in the Administration Console and verify role isolation and self-lockout protections.
+    \item \textbf{Onboard Initial Catalog and Opening Stock:} Register active consumables and sundries (reconciling legacy sheet \texttt{CONSUMABLES AND SUNDRIES APRILS 2026.xlsx}), perform a baseline physical shelf count to resolve historical negative spreadsheet balances, and record opening stock via \texttt{STOCK\_IN} (\texttt{purchased} or \texttt{donated}).
+    \item \textbf{Enable and Test Automated Daily Backups:} Configure daily off-site PostgreSQL snapshots and execute one verified restore drill into a disposable database instance.
+    \item \textbf{Validate PWA Installation, Barcode Scanning, and Offline Sync:} Install MukisaIMS on at least one iOS and one Android staff device over HTTPS, test rear-camera barcode scanning, and verify an end-to-end offline-to-online sync without duplicates.
+    \item \textbf{Configure Automated Uptime Alerting:} Point an external uptime monitor (e.g., UptimeRobot or Better Stack) at \texttt{GET https://<domain>/ready} with outage alerts routed to Internal IT.
+    \item \textbf{Conduct Staff Orientation and Capture UAT Sign-Off:} Complete role-specific staff walkthroughs and archive signed executive UAT approval.
+\end{enumerate}
+
+\subsection{Phased Enhancement Roadmap}
+
+Table~\ref{tab:roadmap} outlines recommended post-v2.0.0 enhancements prioritized by operational return and engineering complexity.
+
+\begin{table}[H]
+\centering
+\caption{Phased System Enhancement Roadmap}
+\label{tab:roadmap}
+\begin{tabularx}{\textwidth}{p{2.4cm} X X p{2.3cm}}
+\toprule
+\textbf{Phase} & \textbf{Proposed Feature / Upgrade} & \textbf{Business Value} & \textbf{Priority} \\
+\midrule
+Phase 1: Reporting and Scale Readiness & CSV/Excel and PDF exports for Catalog, Low-Stock Alerts, and filtered Ledger ranges; server-side UI pagination and date-range filters; self-service Change Password modal; strict reverse-proxy \texttt{Content-Security-Policy} header. & Eliminates manual transcription for monthly leadership and donor reporting; scales cleanly beyond 500 SKUs and multi-year ledgers; reduces Admin password-reset tickets; hardens browser token security. & High (Immediate Quick Win) \\
+Phase 2: Proactive Alerts and Quality & Automated low-stock email/WhatsApp/Web Push digests; dedicated \texttt{security\_audit\_logs} table for login failures and admin actions; automated Playwright E2E and Vitest CI pipeline; Redis or PostgreSQL distributed login rate limiter. & Prevents stockouts proactively; closes security audit compliance gaps; prevents regressions on future releases; enforces global rate limiting across multi-worker or serverless deployments. & Medium (3--6 Months) \\
+Phase 3: Institutional Extensions & Batch/lot and expiry-date tracking (FEFO) for medical and perishable consumables; bulk CSV catalog importer; multi-location/department sub-stores with inter-store transfers; enterprise SSO (Entra ID / Google Workspace) and Admin MFA. & Supports clinical expiry compliance, accelerates annual catalog onboarding, enables multi-site organizational growth, and aligns identity governance with enterprise standards. & Medium--Low (6--12+ Months) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Appendices}
+
+\subsection{Appendix A: System Diagrams}
+
+This appendix provides full-width architectural, functional, behavioral, and database reference diagrams exported directly from the repository Mermaid specifications.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figures/diagrams/architecture.pdf}
+\caption{Appendix A.1 --- Full System Architecture Reference Diagram}
+\label{fig:app_architecture}
+\end{figure}
+
+This full-scale view maps how client devices, offline storage, reverse proxies, Python application services, and PostgreSQL connect in production. It gives IT operators a clear boundary reference for firewall rules, TLS termination, and database connectivity.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figures/diagrams/use_case.pdf}
+\caption{Appendix A.2 --- Complete Role-Based Use-Case Reference Diagram}
+\label{fig:app_use_case}
+\end{figure}
+
+This reference diagram summarizes every permitted user interaction grouped by operational domain across IT Operators, Administrators, Store Managers, and Requestors. It serves as an immediate governance reference when auditing staff permissions or training new team members.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figures/diagrams/workflow.pdf}
+\caption{Appendix A.3 --- Offline-Capable Atomic Stock Synchronization Sequence}
+\label{fig:app_workflow}
+\end{figure}
+
+This sequence details the exact message exchanges between the browser PWA, IndexedDB outbox, FastAPI synchronization endpoint, and PostgreSQL row locks. Even under concurrent withdrawals or temporary network loss, every valid stock movement is committed exactly once while conflicts are safely isolated for review.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figures/diagrams/erd.pdf}
+\caption{Appendix A.4 --- Database Entity-Relationship Diagram (ERD)}
+\label{fig:erd}
+\end{figure}
+
+The database consists of three tightly linked tables: staff accounts (\texttt{users}), the store item catalog (\texttt{items}), and the append-only movement ledger (\texttt{stock\_transactions}). Database-level constraints and triggers guarantee that balances never drop below zero, users or items with history cannot be deleted, and recorded ledger rows can never be altered or erased.
+
+\subsection{Appendix B: Environment and Configuration Reference}
+
+All example values in Table~\ref{tab:env_reference} are strictly redacted format templates; never commit live secrets or production \texttt{.env} files to source control.
+
+\begin{longtable}{p{4.0cm} p{5.0cm} p{5.2cm}}
+\caption{Environment Variable and Configuration Reference (Redacted)}
+\label{tab:env_reference} \\
+\toprule
+\textbf{Variable Name} & \textbf{Purpose and Requirement} & \textbf{Redacted Example Format} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Variable Name} & \textbf{Purpose and Requirement} & \textbf{Redacted Example Format} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{DATABASE\_URL} & \textbf{Required (Backend).} Primary database connection string; normalized automatically to \texttt{asyncpg} (PostgreSQL) or \texttt{aiosqlite} (SQLite) at runtime and \texttt{psycopg} for Alembic. & \texttt{postgresql+psycopg://}\newline\texttt{<user>:<redacted>@<host>:5432/}\newline\texttt{inventory\_db?sslmode=require} \\
+\midrule
+\texttt{DATABASE\_URL\_UNPOOLED} & Optional (Recommended on Neon / PgBouncer). Direct non-pooler PostgreSQL URL for Alembic DDL migrations; auto-strips \texttt{-pooler.} if omitted. & \texttt{postgresql+psycopg://}\newline\texttt{<user>:<redacted>@<direct-host>:5432/}\newline\texttt{inventory\_db?sslmode=require} \\
+\midrule
+\texttt{JWT\_SECRET} & \textbf{Required (Backend).} HS256 signing key for Bearer JWT access tokens; Pydantic enforces minimum length of 32 characters. & \texttt{<64-char-random-hex-secret>} \\
+\midrule
+\texttt{ACCESS\_TOKEN\_MINUTES} & Optional (Default: \texttt{60}). Access token expiry lifetime in minutes (must be $> 0$). & \texttt{60} \\
+\midrule
+\texttt{CORS\_ORIGINS} & Optional (Default: localhost dev ports). JSON array of allow-listed browser origins for API CORS headers. & \texttt{["https://inventory.example.org"]} \\
+\midrule
+\texttt{LOGIN\_RATE\_LIMIT\_}\newline\texttt{REQUESTS} & Optional (Default: \texttt{15}). Max login attempts per \texttt{<client\_ip>:<email>} key within the sliding window. & \texttt{15} \\
+\midrule
+\texttt{LOGIN\_RATE\_LIMIT\_}\newline\texttt{WINDOW\_SECONDS} & Optional (Default: \texttt{60}). Sliding window duration in seconds for login throttling. & \texttt{60} \\
+\midrule
+\texttt{VERCEL}, \texttt{VERCEL\_URL},\newline\texttt{VERCEL\_BRANCH\_URL},\newline\texttt{VERCEL\_PROJECT\_}\newline\texttt{PRODUCTION\_URL} & Platform-managed (Vercel only). Enables SQLAlchemy \texttt{NullPool}, disables \texttt{asyncpg} statement cache for PgBouncer, and registers Vercel CORS origins. & \texttt{<auto-injected-by-vercel>} \\
+\midrule
+\texttt{VITE\_API\_TARGET} & Optional (Frontend dev/preview only; Default: \texttt{http://127.0.0.1:8000}). Upstream FastAPI proxy target used by Vite dev/preview server. & \texttt{http://127.0.0.1:8000} \\
+\midrule
+\texttt{POSTGRES\_USER} & Required (Docker Compose). Initial PostgreSQL application role name for container bootstrap. & \texttt{<db\_user>} \\
+\midrule
+\texttt{POSTGRES\_PASSWORD} & Required (Docker Compose). Initial PostgreSQL password (must replace placeholder \texttt{change-me} before production use). & \texttt{<strong-random-password>} \\
+\midrule
+\texttt{POSTGRES\_DB} & Required (Docker Compose). Initial PostgreSQL database name created on first container boot. & \texttt{inventory\_db} \\
+\end{longtable}
+
+\subsection{Appendix C: Repositories, Runbooks, and References}
+
+Table~\ref{tab:references} consolidates source repositories, deployment guides, operational utilities, and companion handover references.
+
+\begin{longtable}{p{3.4cm} p{5.0cm} p{5.8cm}}
+\caption{Source Repositories, Deployment Runbooks, and Companion Assets}
+\label{tab:references} \\
+\toprule
+\textbf{Asset / Resource} & \textbf{Location / Path} & \textbf{Description and Usage Notes} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Asset / Resource} & \textbf{Location / Path} & \textbf{Description and Usage Notes} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Source Code Repository & \texttt{https://github.com/CUSTOMIZE-137/}\newline\texttt{Inventory-Management-System.git} & Active baseline branch \texttt{staging} (commit \texttt{0de53d8}). \textbf{[TO BE CONFIRMED: Production release branch policy, e.g., main vs. staging]} \\
+\midrule
+Setup and Operations README & \texttt{README.md} & Covers local development, Docker Compose, Vercel + Neon deployment, CLI provisioning, \texttt{pytest}, and Chrome Lighthouse PWA verification. \\
+\midrule
+Deployment Configurations & \texttt{Caddyfile}, \texttt{docker-compose.yml},\newline\texttt{frontend/nginx.conf}, \texttt{vercel.json} & Production reverse-proxy, TLS, security header, PWA no-cache, and multi-stage container definitions. \\
+\midrule
+Database Migration Chain & \texttt{backend/migrations/versions/} & 8 preserved Alembic revisions up to head \texttt{9c2d5e1f8b30}; execute \texttt{alembic upgrade head} from \texttt{backend/}. \\
+\midrule
+Admin Provisioning CLI & \texttt{backend/app/cli.py} & Provides \texttt{python -m app.cli create-superuser} and \texttt{python -m app.cli create-user --role <ROLE>}. \\
+\midrule
+Automated Test Suite & \texttt{backend/tests/}\newline\texttt{test\_inventory\_rbac\_and\_ledger.py},\newline\texttt{pytest.ini} & Run via \texttt{python -m pytest -v} from repository root (9/9 verified passing on 2026-12-01). \\
+\midrule
+API OpenAPI Specification & \texttt{/docs}, \texttt{/redoc}, \texttt{/openapi.json}, \texttt{frontend/src/api/schema.d.ts} & Regenerate strict frontend TypeScript types via \texttt{cd frontend \&\& npm run generate:api}. \\
+\midrule
+Legacy Inventory Baseline & \texttt{CONSUMABLES AND SUNDRIES APRILS 2026.xlsx} & Historical spreadsheet baseline stored in repository root for opening catalog onboarding. \\
+\midrule
+Companion User Guides & \textbf{[TO BE CONFIRMED: Link or path to Admin, Store Manager, and Requestor User Guides]} & Recommended role-specific quick-reference manuals for operational staff training. \\
+\midrule
+Issue Tracker / Support Desk & \textbf{[TO BE CONFIRMED: GitHub Issues URL or internal IT helpdesk portal]} & Central channel for reporting bugs, access requests, and roadmap enhancements. \\
+\end{longtable}
+
+\end{document}
