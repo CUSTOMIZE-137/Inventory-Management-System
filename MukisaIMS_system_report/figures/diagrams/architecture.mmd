@@ -1,0 +1,52 @@
+%%{init: {'theme': 'neutral', 'themeVariables': {'fontSize': '14px'}}}%%
+flowchart TD
+    subgraph ClientTier["Client Device - Desktop and Mobile PWA"]
+        UI["React 19 SPA + TanStack Query v5"]
+        Scanner["Camera Scanner - BarcodeDetector / zxing-wasm"]
+        SW["Workbox Service Worker - sw.ts"]
+        IDB[("IndexedDB: InventoryPWA_v2\nitems, transactionQueue, transactionsCache")]
+        LS[("localStorage\nJWT Token, Cached Profile, Cart Draft")]
+        Cache[("Cache Storage and Background Sync\nApp Shell + stock-transactions-queue")]
+
+        UI --> Scanner
+        UI --> IDB
+        UI --> LS
+        UI --> SW
+        SW --> Cache
+    end
+
+    subgraph ExternalClient["Device and Certificate Services"]
+        Camera["Device Rear Camera Hardware\nMediaDevices.getUserMedia"]
+        LetsEncrypt["Let's Encrypt ACME CA\nAutomated TLS Renewal"]
+    end
+
+    subgraph EdgeTier["Web and Reverse Proxy Layer - 1 Active Topology"]
+        Proxy["Caddy HTTPS :443 - EC2\nor Nginx :80 - Docker\nor Vercel Edge Rewrite"]
+        Static["Built Vite PWA Bundle\nfrontend/dist"]
+        Proxy -->|"Static Assets and SPA Fallback"| Static
+    end
+
+    subgraph AppTier["Application Services - Python 3.12"]
+        Uvicorn["Uvicorn ASGI Server\n127.0.0.1:8001 / :8000 / Serverless"]
+        FastAPI["FastAPI App - app.main:app\nCORS + Security Headers"]
+        AuthGuard["Auth and RBAC Dependencies\nArgon2id + HS256 JWT + Rate Limiter"]
+        InvSvc["Inventory Service\nSELECT FOR UPDATE + Savepoints + Idempotency"]
+        ORM["SQLAlchemy 2.0 AsyncEngine\nasyncpg Pool or NullPool"]
+
+        Uvicorn --> FastAPI
+        FastAPI --> AuthGuard
+        AuthGuard --> InvSvc
+        InvSvc --> ORM
+    end
+
+    subgraph DataTier["Persistence and Operations Tier"]
+        PG[("PostgreSQL 16 - inventory_db\nusers, items, stock_transactions\n+ Immutability Trigger")]
+        Ops["Operator CLI and Alembic\napp.cli + alembic upgrade head"]
+        Ops -->|"psycopg Sync DDL / Bootstrap"| PG
+    end
+
+    Camera -->|"Video Stream over HTTPS"| Scanner
+    Proxy <-->|"ACME HTTP-01 / TLS-ALPN-01"| LetsEncrypt
+    SW -->|"HTTPS JSON REST /api/v1/*, /health, /ready"| Proxy
+    Proxy -->|"Reverse Proxy HTTP"| Uvicorn
+    ORM -->|"Async SQL over TCP/TLS"| PG

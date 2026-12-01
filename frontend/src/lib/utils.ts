@@ -24,6 +24,19 @@ export function formatRole(role: string): string {
   }
 }
 
+export function formatTransactionType(type: string): string {
+  switch (type) {
+    case "STOCK_IN":
+      return "Stock In";
+    case "STOCK_OUT":
+      return "Take-Out";
+    case "ADJUSTMENT":
+      return "Count Adjustment";
+    default:
+      return type;
+  }
+}
+
 export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

@@ -39,9 +39,9 @@ def _cors_origins() -> list[str]:
 
 
 app = FastAPI(
-    title="Inventory Management System API",
+    title="MukisaIMS API",
     version="2.0.0",
-    description="Role-based, offline-first stock control API with atomic ledger balances.",
+    description="MukisaIMS — Role-based, offline-first stock control API with atomic ledger balances.",
 )
 
 app.add_middleware(
@@ -88,7 +88,7 @@ def _frontend_not_built_response() -> HTMLResponse:
         status_code=503,
         content=(
             "<!doctype html><html lang='en'><head><meta charset='UTF-8'/>"
-            "<title>Service Unavailable — Inventory Management System</title></head>"
+            "<title>Service Unavailable — MukisaIMS</title></head>"
             "<body style='font-family:system-ui,sans-serif;padding:2rem;max-width:560px;margin:2rem auto;'>"
             "<h1>Web interface unavailable</h1>"
             "<p>Build the frontend with <code>cd frontend &amp;&amp; npm run build</code>.</p>"
@@ -135,12 +135,18 @@ async def serve_spa_or_asset(asset_path: str) -> Response:
     candidate = (dist_root / normalized).resolve()
     # Guard against path traversal before serving any static file from dist/.
     if candidate.is_relative_to(dist_root) and candidate.is_file():
-        headers = (
-            NO_CACHE_HEADERS
-            if normalized in {"sw.js", "registerSW.js", "manifest.webmanifest", "favicon.png", "index.html"}
-            else None
-        )
-        return FileResponse(candidate, headers=headers)
+        headers: dict[str, str] | None = None
+        media_type: str | None = None
+        if normalized in {"sw.js", "registerSW.js", "manifest.webmanifest", "favicon.png", "index.html"}:
+            headers = dict(NO_CACHE_HEADERS)
+        if normalized == "manifest.webmanifest":
+            media_type = "application/manifest+json"
+        elif normalized == "sw.js":
+            media_type = "application/javascript"
+            headers = {**(headers or {}), "Service-Worker-Allowed": "/"}
+        elif normalized == "registerSW.js":
+            media_type = "application/javascript"
+        return FileResponse(candidate, media_type=media_type, headers=headers)
     # Extensionless paths resolve to index.html for client-side SPA routes.
     if "." not in Path(normalized).name and FRONTEND_DIST_INDEX.exists():
         return FileResponse(FRONTEND_DIST_INDEX, media_type="text/html", headers=NO_CACHE_HEADERS)

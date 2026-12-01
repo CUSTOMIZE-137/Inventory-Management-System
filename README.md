@@ -1,6 +1,6 @@
-# Inventory Management System (PWA)
+# MukisaIMS
 
-A focused, zero-bloat, offline-first **Inventory Management System** built with **FastAPI (async)**, **SQLAlchemy 2.0 (async)**, **PostgreSQL 16**, **React 19 + TypeScript (strict)**, **Tailwind CSS + shadcn/ui**, **TanStack Query v5**, **Dexie.js (IndexedDB)**, and **Workbox (`vite-plugin-pwa`)**.
+**MukisaIMS** is a focused, zero-bloat, offline-first **Inventory Management System (PWA)** built with **FastAPI (async)**, **SQLAlchemy 2.0 (async)**, **PostgreSQL 16**, **React 19 + TypeScript (strict)**, **Tailwind CSS + shadcn/ui**, **TanStack Query v5**, **Dexie.js (IndexedDB)**, and **Workbox (`vite-plugin-pwa`)**.
 
 ## Core Role-Based Access Control (RBAC)
 
@@ -8,7 +8,7 @@ The entire application is built around three strict user roles:
 
 | Role | Scope & Permissions | Restrictions |
 |---|---|---|
-| **`ADMIN`** (System Administrator) | Create/update users, assign roles, activate/deactivate accounts, reset credentials, inspect global audit logs and system KPIs | Governance and oversight focus; does not record operational store intake/take-out |
+| **`ADMIN`** (System Administrator) | Create/update/delete users, assign roles, activate/deactivate accounts, reset credentials, inspect catalog items, low-stock alerts, global audit logs, and system KPIs (read-only on inventory/ledger) | Governance and oversight focus; cannot mutate catalog items or stock balances |
 | **`STORE_MANAGER`** (Store Manager) | Create/edit catalog items (SKU, barcode, name, category, unit, reorder level), record incoming stock (`STOCK_IN`), perform verified count corrections (`ADJUSTMENT`), view low-stock alerts and full store ledger | Cannot manage users or assign roles; cannot log `STOCK_OUT` |
 | **`REQUESTOR`** (Requestor) | Search/scan available store items with live stock levels, take out stock (`STOCK_OUT`) with live before/after remaining-stock preview, view personal take-out history | Read-only catalog access; cannot log `STOCK_IN`, edit items, or manage users |
 
@@ -26,7 +26,7 @@ The entire application is built around three strict user roles:
 |---|---|---|---|
 | `POST` | `/api/v1/auth/login` | Public (rate-limited) | Issue JWT access token + user profile |
 | `GET` | `/api/v1/auth/me` | Any authenticated | Active user profile |
-| `GET`, `POST`, `PATCH` | `/api/v1/users`, `/api/v1/users/{id}` | `ADMIN` | Provision users, update roles, toggle active, reset passwords |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/v1/users`, `/api/v1/users/{id}` | `ADMIN` | Provision users, update roles, toggle active, reset passwords, delete unused accounts |
 | `GET` | `/api/v1/audit/summary` | `ADMIN` | System-wide user, catalog, low-stock, and ledger summary |
 | `GET` | `/api/v1/items`, `/api/v1/items/{id}`, `/api/v1/items/lookup/{code}` | Any authenticated | Browse catalog, filter low stock, lookup by barcode/SKU |
 | `POST`, `PATCH` | `/api/v1/items`, `/api/v1/items/{id}` | `STORE_MANAGER` | Create/edit catalog metadata (stock always mutated via ledger) |
@@ -52,9 +52,9 @@ $env:JWT_SECRET = "local-dev-secret-key-with-at-least-32-chars"
 .\.venv\Scripts\uvicorn.exe app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The `create-superuser` command prompts for a password and creates an active `ADMIN`
-account. Use the admin dashboard to create the `STORE_MANAGER` and `REQUESTOR`
-accounts required by your organization.
+No demo accounts are shipped. The `create-superuser` command creates an active
+`ADMIN` account; omit `--email` and `--name` to enter them interactively. Use the
+admin dashboard or `create-user` command to create staff accounts.
 
 ### 2. Frontend (React 19 + Vite PWA)
 
@@ -126,7 +126,7 @@ Tests verify:
    - **Service Workers**: Confirm `sw.js` is activated and controlling the page.
    - **Cache Storage**: Confirm Workbox precache and `app-shell-assets` (`CacheFirst`) are populated.
    - **IndexedDB**: Confirm `InventoryPWA_v2` contains `items`, `transactionQueue`, and `transactionsCache`.
-3. Sign in with an account created by the administrator and verify the top bar displays **`Online · Synced`** alongside the role badge.
+3. Sign in with an administrator or staff account created through the CLI or admin dashboard and verify the top bar displays **`Online · Synced`** alongside the role badge.
 4. In **DevTools → Network**, toggle throttling to **Offline**:
    - Confirm the top status bar switches to **`Offline Mode`**.
    - Reload the page — verify the App Shell and cached items load immediately from Service Worker + IndexedDB.

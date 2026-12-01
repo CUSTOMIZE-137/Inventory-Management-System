@@ -1,0 +1,40 @@
+%%{init: {'theme': 'neutral', 'themeVariables': {'fontSize': '14px'}}}%%
+erDiagram
+    users {
+        string id PK "UUIDv4 String(36)"
+        string full_name "String(200) NOT NULL"
+        string email UK "String(320) UNIQUE INDEX NOT NULL"
+        string hashed_password "String(512) Argon2id NOT NULL"
+        enum role "user_role: ADMIN, STORE_MANAGER, REQUESTOR"
+        boolean is_active "DEFAULT true NOT NULL"
+        datetime created_at "TIMESTAMPTZ UTC NOT NULL"
+    }
+
+    items {
+        string id PK "UUIDv4 String(36)"
+        string sku UK "String(80) UNIQUE INDEX NOT NULL"
+        string barcode UK "String(128) UNIQUE INDEX NULLABLE"
+        string name "String(240) NOT NULL"
+        string category "String(120) INDEX DEFAULT General"
+        string unit "String(32) DEFAULT pcs"
+        decimal current_stock "Numeric(18,3) CHECK >= 0 DEFAULT 0"
+        int reorder_level "Integer CHECK >= 0 DEFAULT 5"
+        datetime updated_at "TIMESTAMPTZ UTC NOT NULL"
+    }
+
+    stock_transactions {
+        string id PK "UUIDv4 String(36)"
+        string idempotency_key UK "UUIDv4 String(36) UNIQUE NOT NULL"
+        string item_id FK "FK items.id ON DELETE RESTRICT"
+        string user_id FK "FK users.id ON DELETE RESTRICT"
+        enum transaction_type "STOCK_IN, STOCK_OUT, ADJUSTMENT"
+        enum stock_source "purchased, donated NULLABLE"
+        decimal quantity "Numeric(18,3) CHECK > 0"
+        decimal previous_stock "Numeric(18,3) CHECK >= 0"
+        decimal remaining_stock "Numeric(18,3) CHECK >= 0"
+        text notes "Text NULLABLE"
+        datetime created_at "TIMESTAMPTZ UTC INDEX NOT NULL"
+    }
+
+    users ||--o{ stock_transactions : "records (ON DELETE RESTRICT)"
+    items ||--o{ stock_transactions : "tracks ledger history (ON DELETE RESTRICT)"

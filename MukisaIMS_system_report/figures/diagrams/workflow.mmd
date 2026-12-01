@@ -1,0 +1,49 @@
+%%{init: {'theme': 'neutral', 'themeVariables': {'fontSize': '13px'}}}%%
+sequenceDiagram
+    autonumber
+    actor Staff as Staff (Store Manager or Requestor)
+    participant PWA as React PWA and sync.ts
+    participant IDB as IndexedDB (InventoryPWA_v2)
+    participant Proxy as Reverse Proxy (Caddy / Nginx / Vercel)
+    participant API as FastAPI and Inventory Service
+    participant DB as PostgreSQL 16 (inventory_db)
+
+    Staff->>PWA: Submit STOCK_OUT, STOCK_IN, or ADJUSTMENT
+    PWA->>IDB: Atomic Dexie tx - Put UUIDv4 idempotency_key and optimistic balance
+    IDB-->>PWA: Persisted locally
+    PWA-->>Staff: Show instant receipt and optimistic remaining stock
+
+    alt Device is Offline
+        Note over PWA,IDB: Entry stays in transactionQueue and header displays Offline - N queued
+        PWA->>PWA: Connectivity restored or browser tab regains focus
+    end
+
+    PWA->>Proxy: POST /api/v1/transactions/sync (Bearer JWT + FIFO batch)
+    Proxy->>API: Forward HTTPS request with client IP headers
+    API->>DB: Reload live User row via JWT sub (check is_active and role)
+    DB-->>API: Active User record
+
+    loop For each queued transaction in FIFO order
+        API->>API: Enforce role guard (STORE_MANAGER vs REQUESTOR)
+        API->>DB: Lookup existing idempotency_key in stock_transactions
+        alt Duplicate Replay Detected
+            DB-->>API: Existing immutable ledger row found
+            API-->>API: Mark entry status=replayed (skip recalculation)
+        else New Transaction
+            API->>DB: SELECT * FROM items WHERE id = ? FOR UPDATE
+            DB-->>API: Locked item row with authoritative current_stock
+            API->>API: Validate stock >= qty (STOCK_OUT) or delta != 0 (ADJUSTMENT)
+            alt Validation Fails (e.g. Insufficient Stock)
+                API-->>API: Record status=rejected with exact available balance
+            else Validation Passes
+                API->>DB: SAVEPOINT -> UPDATE items.current_stock and INSERT stock_transactions
+                DB-->>API: Savepoint committed atomically
+                API-->>API: Record status=created with authoritative TransactionRead
+            end
+        end
+    end
+
+    API-->>Proxy: HTTP 200 TransactionSyncResponse (created / replayed / rejected)
+    Proxy-->>PWA: JSON batch response
+    PWA->>IDB: Remove created/replayed rows, refresh stock, flag rejected errors
+    PWA-->>Staff: Refresh catalog and update header (Online - Synced or N Failed - Review)
