@@ -96,11 +96,21 @@ The root `vercel.json` deploys both `frontend/` (Vite) and `backend/` (FastAPI `
    - `DATABASE_URL_UNPOOLED` — your direct (non-pooler) PostgreSQL URL for Alembic migrations (optional if using Neon's `-pooler.` naming)
    - `JWT_SECRET` — a random secret of at least 32 characters
    - `ACCESS_TOKEN_MINUTES` — `60` (optional)
-3. Run database migrations and create the initial administrator once against your hosted PostgreSQL database:
+3. Run database migrations and create the initial administrator once against your **hosted PostgreSQL database** (be sure to set `DATABASE_URL` and `JWT_SECRET` in your shell so the CLI does not target your local `.env`):
    ```powershell
    cd backend
+   $env:DATABASE_URL = "postgresql://..."           # Same hosted PostgreSQL URL set in Vercel
+   $env:DATABASE_URL_UNPOOLED = "postgresql://..."  # Optional direct URL for Neon migrations
+   $env:JWT_SECRET = "<your-32+-char-jwt-secret>"
+
    .\.venv\Scripts\alembic.exe upgrade head
    .\.venv\Scripts\python.exe -m app.cli create-superuser --email admin@your-domain.org --name "System Administrator"
+   ```
+   To inspect existing accounts or recover/reset an administrator password on the hosted database:
+   ```powershell
+   .\.venv\Scripts\python.exe -m app.cli list-users
+   .\.venv\Scripts\python.exe -m app.cli create-superuser --email admin@your-domain.org --name "System Administrator" --update-existing
+   .\.venv\Scripts\python.exe -m app.cli reset-password --email admin@your-domain.org --promote-admin
    ```
 4. Deploy via Git push (auto-deploys on `main`) or run `npx vercel --prod` from the repository root.
 

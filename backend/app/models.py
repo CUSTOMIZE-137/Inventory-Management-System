@@ -160,7 +160,12 @@ class StockTransaction(Base):
         index=True,
     )
     stock_source: Mapped[StockSource | None] = mapped_column(
-        SAEnum(StockSource, name="stock_source", native_enum=True),
+        SAEnum(
+            StockSource,
+            name="stock_source",
+            native_enum=True,
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
+        ),
         nullable=True,
         index=True,
     )

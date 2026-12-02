@@ -31,6 +31,7 @@ async def create_user_account(
     full_name: str,
     role: UserRole,
     password: str | None = None,
+    update_existing: bool = False,
 ) -> User:
     normalized_email = email.strip().lower()
     normalized_name = full_name.strip()
@@ -48,10 +49,19 @@ async def create_user_account(
         async with session_factory() as session:
             async with session.begin():
                 existing = await session.scalar(
-                    select(User.id).where(User.email == normalized_email)
+                    select(User).where(User.email == normalized_email)
                 )
                 if existing is not None:
-                    raise ValueError(f"An account with email '{normalized_email}' already exists")
+                    if not update_existing:
+                        raise ValueError(
+                            f"An account with email '{normalized_email}' already exists"
+                        )
+                    existing.full_name = normalized_name
+                    existing.hashed_password = hash_password(secret)
+                    existing.role = role
+                    existing.is_active = True
+                    await session.flush()
+                    return existing
                 user = User(
                     full_name=normalized_name,
                     email=normalized_email,
@@ -71,14 +81,64 @@ async def create_superuser(
     email: str,
     full_name: str,
     password: str | None = None,
+    update_existing: bool = False,
 ) -> User:
-    """Create an active ADMIN superuser account."""
+    """Create (or update when update_existing=True) an active ADMIN superuser account."""
     return await create_user_account(
         email=email,
         full_name=full_name,
         role=UserRole.ADMIN,
         password=password,
+        update_existing=update_existing,
     )
+
+
+async def reset_user_password(
+    *,
+    email: str,
+    password: str | None = None,
+    activate: bool = True,
+    promote_admin: bool = False,
+) -> User:
+    """Reset the password for an existing user account and optionally reactivate/promote it."""
+    normalized_email = email.strip().lower()
+    if "@" not in normalized_email or " " in normalized_email:
+        raise ValueError("Please provide a valid email address")
+
+    secret = password if password is not None else _prompt_password()
+    if len(secret) < 8:
+        raise ValueError("Password must contain at least 8 characters")
+
+    session_factory = get_sessionmaker()
+    try:
+        async with session_factory() as session:
+            async with session.begin():
+                user = await session.scalar(
+                    select(User).where(User.email == normalized_email)
+                )
+                if user is None:
+                    raise ValueError(
+                        f"No account found with email '{normalized_email}'"
+                    )
+                user.hashed_password = hash_password(secret)
+                if activate:
+                    user.is_active = True
+                if promote_admin:
+                    user.role = UserRole.ADMIN
+                await session.flush()
+                return user
+    finally:
+        await get_engine().dispose()
+
+
+async def list_users() -> list[User]:
+    """Return all user accounts in the configured database ordered by email."""
+    session_factory = get_sessionmaker()
+    try:
+        async with session_factory() as session:
+            return list(await session.scalars(select(User).order_by(User.email)))
+    finally:
+        await get_engine().dispose()
 
 
 def main() -> None:
@@ -96,6 +156,11 @@ def main() -> None:
         required=False,
         help="Password (omit to enter securely via interactive prompt)",
     )
+    superuser_parser.add_argument(
+        "--update-existing",
+        action="store_true",
+        help="If the email already exists, reset its password, ensure ADMIN role, and reactivate it",
+    )
 
     user_parser = commands.add_parser("create-user", help="Create a new user account")
     user_parser.add_argument("--email", required=False, help="User email address")
@@ -107,6 +172,29 @@ def main() -> None:
         help="Password (omit to enter securely via interactive prompt)",
     )
 
+    reset_parser = commands.add_parser(
+        "reset-password",
+        help="Reset the password for an existing user account",
+    )
+    reset_parser.add_argument("--email", required=False, help="Account email address")
+    reset_parser.add_argument(
+        "--password",
+        required=False,
+        help="New password (omit to enter securely via interactive prompt)",
+    )
+    reset_parser.add_argument(
+        "--no-activate",
+        action="store_true",
+        help="Do not automatically reactivate the account if it is currently inactive",
+    )
+    reset_parser.add_argument(
+        "--promote-admin",
+        action="store_true",
+        help="Ensure the account has the ADMIN role",
+    )
+
+    commands.add_parser("list-users", help="List existing user accounts in the target database")
+
     args = parser.parse_args()
     if args.command == "create-superuser":
         full_name = args.name or _prompt_non_empty("Full name")
@@ -116,9 +204,11 @@ def main() -> None:
                 email=email,
                 full_name=full_name,
                 password=args.password,
+                update_existing=args.update_existing,
             )
         )
-        print(f"Created ADMIN superuser: {user.full_name} <{user.email}>")
+        action = "Provisioned/updated" if args.update_existing else "Created"
+        print(f"{action} ADMIN superuser: {user.full_name} <{user.email}>")
     elif args.command == "create-user":
         full_name = args.name or _prompt_non_empty("Full name")
         email = args.email or _prompt_non_empty("Email address")
@@ -131,6 +221,26 @@ def main() -> None:
             )
         )
         print(f"Created {user.role.value} user: {user.full_name} <{user.email}>")
+    elif args.command == "reset-password":
+        email = args.email or _prompt_non_empty("Email address")
+        user = asyncio.run(
+            reset_user_password(
+                email=email,
+                password=args.password,
+                activate=not args.no_activate,
+                promote_admin=args.promote_admin,
+            )
+        )
+        status_label = "active" if user.is_active else "inactive"
+        print(f"Updated credentials for {user.role.value} ({status_label}): {user.full_name} <{user.email}>")
+    elif args.command == "list-users":
+        users = asyncio.run(list_users())
+        if not users:
+            print("No users found in the target database.")
+        else:
+            for user in users:
+                status_label = "active" if user.is_active else "inactive"
+                print(f"{user.email} | {user.role.value} | {status_label} | {user.full_name}")
 
 
 if __name__ == "__main__":

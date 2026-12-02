@@ -8,8 +8,9 @@ from alembic.config import Config
 from httpx import AsyncClient
 from sqlalchemy import create_engine, inspect, text
 
-from app.cli import create_superuser
-from app.config import get_settings
+from app.cli import create_superuser, list_users, reset_user_password
+from app.config import get_settings, to_async_database_url
+from app.models import StockSource, StockTransaction, User, UserRole
 
 
 def _auth(token: str) -> dict[str, str]:
@@ -680,3 +681,126 @@ async def test_cli_create_superuser_provisions_admin_and_blocks_duplicates(clien
             full_name="Short Pass",
             password="short",
         )
+
+
+@pytest.mark.asyncio
+async def test_cli_superuser_update_existing_reset_password_and_list_users(client: AsyncClient):
+    created = await create_superuser(
+        email="ops.admin@company.org",
+        full_name="Ops Admin",
+        password="InitialPassword123!",
+    )
+    assert created.role == UserRole.ADMIN
+
+    # Upsert via --update-existing updates name, password, and role/active state.
+    updated = await create_superuser(
+        email="ops.admin@company.org",
+        full_name="Ops Administrator",
+        password="RotatedPassword123!",
+        update_existing=True,
+    )
+    assert updated.id == created.id
+    assert updated.full_name == "Ops Administrator"
+
+    old_login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "ops.admin@company.org", "password": "InitialPassword123!"},
+    )
+    assert old_login.status_code == 401
+
+    new_login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "ops.admin@company.org", "password": "RotatedPassword123!"},
+    )
+    assert new_login.status_code == 200
+
+    # reset_user_password updates credentials and can promote/reactivate an account.
+    recovered = await reset_user_password(
+        email="ops.admin@company.org",
+        password="RecoveredPassword123!",
+        activate=True,
+        promote_admin=True,
+    )
+    assert recovered.is_active is True
+    assert recovered.role == UserRole.ADMIN
+
+    recovered_login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "ops.admin@company.org", "password": "RecoveredPassword123!"},
+    )
+    assert recovered_login.status_code == 200
+
+    users = await list_users()
+    assert any(u.email == "ops.admin@company.org" for u in users)
+
+    with pytest.raises(ValueError, match="No account found"):
+        await reset_user_password(
+            email="missing@company.org",
+            password="ValidPassword123!",
+        )
+
+
+def test_stock_source_enum_uses_lowercase_values_matching_alembic_migration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # ORM enum must emit lowercase values matching PostgreSQL migration 7e3c1a8d5f20.
+    col = StockTransaction.__table__.c.stock_source
+    assert list(col.type.enums) == ["purchased", "donated"]
+
+    db_file = tmp_path / "enum_roundtrip.db"
+    sync_url = f"sqlite+pysqlite:///{db_file.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", sync_url)
+    monkeypatch.setenv("JWT_SECRET", "test-secret-key-for-inventory-system-at-least-32-chars")
+    get_settings.cache_clear()
+
+    backend_dir = Path(__file__).resolve().parents[1]
+    cfg = Config(str(backend_dir / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_dir / "migrations"))
+    command.upgrade(cfg, "head")
+
+    eng = create_engine(sync_url)
+    with eng.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO users (id, full_name, email, hashed_password, role, is_active, created_at) "
+                "VALUES ('u-1', 'Store Manager', 'mgr@org.test', 'hash', 'STORE_MANAGER', 1, CURRENT_TIMESTAMP)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO items (id, sku, barcode, name, category, unit, current_stock, reorder_level, updated_at) "
+                "VALUES ('i-1', 'SKU-ENUM', NULL, 'Gauze', 'Medical', 'pcs', 5, 2, CURRENT_TIMESTAMP)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO stock_transactions "
+                "(id, idempotency_key, item_id, user_id, transaction_type, stock_source, quantity, previous_stock, remaining_stock, notes, created_at) "
+                "VALUES ('tx-1', '11111111-1111-4111-8111-111111111111', 'i-1', 'u-1', 'STOCK_IN', 'purchased', 5, 0, 5, NULL, CURRENT_TIMESTAMP)"
+            )
+        )
+
+    from sqlalchemy.orm import Session
+
+    with Session(eng) as session:
+        tx = session.get(StockTransaction, "tx-1")
+        assert tx is not None
+        assert tx.stock_source == StockSource.PURCHASED
+
+    eng.dispose()
+    get_settings.cache_clear()
+
+
+def test_async_database_url_normalizes_neon_and_pgbouncer_query_params():
+    neon_url = (
+        "postgresql://user:pass@ep-demo-pooler.us-east-2.aws.neon.tech/neondb"
+        "?sslmode=require&channel_binding=require"
+    )
+    assert to_async_database_url(neon_url) == (
+        "postgresql+asyncpg://user:pass@ep-demo-pooler.us-east-2.aws.neon.tech/neondb?ssl=require"
+    )
+
+    supa_url = "postgresql://user:pass@db.example.supabase.co:6543/postgres?pgbouncer=true&sslmode=require"
+    assert to_async_database_url(supa_url) == (
+        "postgresql+asyncpg://user:pass@db.example.supabase.co:6543/postgres?ssl=require"
+    )

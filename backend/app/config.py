@@ -17,7 +17,7 @@ def _normalize_asyncpg_query(url: str) -> str:
     for key, value in parse_qsl(parts.query, keep_blank_values=True):
         if key == "sslmode":
             params.append(("ssl", value))
-        elif key == "channel_binding":
+        elif key in {"channel_binding", "pgbouncer"}:
             continue
         else:
             params.append((key, value))
